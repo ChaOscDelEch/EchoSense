@@ -1,0 +1,295 @@
+# ========================
+# EchoSense .gitignore
+# ========================
+
+# ===== SECRETS & SENSITIVE DATA =====
+# Never commit these!
+*.db
+*.db-shm
+*.db-wal
+echosense*.db
+appsettings.Development.json
+appsettings.Production.json
+.env
+.env.local
+.env.production
+
+# ===== USER DATA =====
+# Audio uploads and user-generated content
+uploads/
+audio_files/
+temp_uploads/
+
+# ===== .NET =====
+## Build results
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+x64/
+x86/
+[Ww][Ii][Nn]32/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+
+## Visual Studio cache/options
+.vs/
+.vscode/settings.json
+.vscode/launch.json
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+## Build Results of an ATL Project
+[Dd]ebugPS/
+[Rr]eleasePS/
+dlldata.c
+
+## .NET Core
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+## NuGet
+*.nupkg
+*.snupkg
+**/packages/*
+!**/packages/build/
+*.nuget.props
+*.nuget.targets
+
+## Test Results
+[Tt]est[Rr]esult*/
+[Bb]uild[Ll]og.*
+*.VisualState.xml
+TestResult.xml
+coverage*.json
+coverage*.xml
+coverage*.info
+
+## Files built by Visual Studio
+*_i.c
+*_p.c
+*_h.h
+*.ilk
+*.meta
+*.obj
+*.iobj
+*.pch
+*.pdb
+*.ipdb
+*.pgc
+*.pgd
+*.rsp
+*.sbr
+*.tlb
+*.tli
+*.tlh
+*.tmp
+*.tmp_proj
+*_wpftmp.csproj
+*.log
+*.tlog
+*.vspscc
+*.vssscc
+.builds
+*.pidb
+*.svclog
+*.scc
+
+## Rider
+.idea/
+*.sln.iml
+
+# ===== PYTHON =====
+## Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+## Virtual environments
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+.Python
+
+## Distribution / packaging
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+## PyInstaller
+*.manifest
+*.spec
+
+## Unit test / coverage
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+.pytest_cache/
+cover/
+
+## Jupyter Notebook
+.ipynb_checkpoints
+
+## pyenv
+.python-version
+
+## Environments
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+## ML Models (if you add real models later)
+*.h5
+*.pkl
+*.joblib
+*.onnx
+*.pb
+models/
+checkpoints/
+
+# ===== MAUI / Xamarin =====
+## Android
+[Bb]in/
+[Oo]bj/
+*.apk
+*.ap_
+*.aab
+*.dex
+*.class
+
+## iOS
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+## macOS
+.DS_Store
+*.dmg
+
+# ===== DATABASE =====
+## SQLite
+*.db
+*.sqlite
+*.sqlite3
+*.db-shm
+*.db-wal
+
+## Backup files
+*.bak
+*.backup
+
+# ===== IDEs and Editors =====
+## Visual Studio Code
+.vscode/*
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+!.vscode/settings.json.example
+
+## Visual Studio
+.vs/
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.userprefs
+
+## JetBrains Rider
+.idea/
+*.sln.iml
+
+## Sublime Text
+*.sublime-workspace
+*.sublime-project
+
+# ===== OS =====
+## Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+*.stackdump
+[Dd]esktop.ini
+$RECYCLE.BIN/
+
+## macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+## Linux
+*~
+.fuse_hidden*
+.directory
+.Trash-*
+.nfs*
+
+# ===== Logs =====
+*.log
+logs/
+*.log.*
+
+# ===== Temporary Files =====
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+
+# ===== Package Managers =====
+## npm (if you add any JS)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ===== Documentation =====
+## Keep structure, ignore generated docs
+docs/_build/
+site/
+
+# ===== Keep These =====
+!.gitignore
+!.gitkeep
+!README.md
+!LICENSE
+!CONTRIBUTING.md

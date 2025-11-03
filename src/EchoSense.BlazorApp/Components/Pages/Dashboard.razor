@@ -1,0 +1,359 @@
+@page "/"
+@using EchoSense.BlazorApp.Services
+@using EchoSense.Shared.Models
+@inject IApiService ApiService
+@inject IMLService MLService
+@inject ILanguageService LanguageService
+@inject NavigationManager Navigation
+@implements IDisposable
+
+@* Dashboard - EchoSense *@
+
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="echosense-card">
+            <div class="echosense-card-header">
+                <h2 class="echosense-card-title">
+                    🏠 @LanguageService.GetText("Dashboard.Welcome")
+                </h2>
+            </div>
+            <div class="row">
+                <div class="col-lg-8">
+                    <h4 class="text-muted mb-3">@LanguageService.GetText("Dashboard.Subtitle")</h4>
+                    <p class="lead">
+                        @LanguageService.GetText("Dashboard.Description")
+                    </p>
+                    
+                    @if (!isAuthenticated)
+                    {
+                        <div class="alert alert-info">
+                            <h5>🔐 @LanguageService.GetText("Dashboard.NoAccount")</h5>
+                            <p class="mb-2">@LanguageService.GetText("Dashboard.RegisterPrompt")</p>
+                            <ul class="mb-3">
+                                <li>@LanguageService.GetText("Dashboard.Feature1")</li>
+                                <li>@LanguageService.GetText("Dashboard.Feature2")</li>
+                                <li>@LanguageService.GetText("Dashboard.Feature3")</li>
+                                <li>@LanguageService.GetText("Dashboard.Feature4")</li>
+                            </ul>
+                            <button class="btn btn-echosense-primary me-2" @onclick="GoToRegister">
+                                @LanguageService.GetText("Dashboard.RegisterFree")
+                            </button>
+                            <button class="btn btn-echosense-secondary" @onclick="GoToLogin">
+                                @LanguageService.GetText("Dashboard.Login")
+                            </button>
+                        </div>
+                    }
+                </div>
+                <div class="col-lg-4 text-center">
+                    <div class="echosense-logo" style="width: 120px; height: 120px; font-size: 3rem; margin: 0 auto;">
+                        🔊
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Service Status Cards -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="echosense-card text-center">
+            <div class="service-status @(apiServiceStatus ? "text-success" : "text-danger")">
+                @if (apiServiceStatus)
+                {
+                    <div class="fs-2">✅</div>
+                    <h5 class="text-success">@LanguageService.GetText("BackendAPI")</h5>
+                    <p class="text-muted">@LanguageService.GetText("ServiceReady")</p>
+                }
+                else
+                {
+                    <div class="fs-2">❌</div>
+                    <h5 class="text-danger">@LanguageService.GetText("BackendAPI")</h5>
+                    <p class="text-muted">@LanguageService.GetText("ServiceUnavailable")</p>
+                }
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="echosense-card text-center">
+            <div class="service-status @(mlServiceStatus ? "text-success" : "text-danger")">
+                @if (mlServiceStatus)
+                {
+                    <div class="fs-2">🤖</div>
+                    <h5 class="text-success">@LanguageService.GetText("AIService")</h5>
+                    <p class="text-muted">@LanguageService.GetText("AudioAnalysisAvailable")</p>
+                }
+                else
+                {
+                    <div class="fs-2">🔧</div>
+                    <h5 class="text-warning">@LanguageService.GetText("AIService")</h5>
+                    <p class="text-muted">@LanguageService.GetText("DemoModeActive")</p>
+                }
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="echosense-card text-center">
+            <div class="service-status text-info">
+                <div class="fs-2">⚖️</div>
+                <h5 class="text-info">@LanguageService.GetText("LegalConsultation")</h5>
+                <p class="text-muted">@LanguageService.GetText("GermanTenantLaw")</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="echosense-card">
+            <div class="echosense-card-header">
+                <h3 class="echosense-card-title">⚡ @LanguageService.GetText("Dashboard.QuickActions")</h3>
+            </div>
+            <div class="row">
+                <div class="col-lg-3 col-md-6 mb-3">
+                    <div class="d-grid">
+                        <button class="btn btn-echosense-primary btn-lg" @onclick="GoToUploadAudio">
+                            🎵 @LanguageService.GetText("Dashboard.UploadAudio")
+                        </button>
+                        <small class="text-muted mt-1">@LanguageService.GetText("Dashboard.UploadAudioDesc")</small>
+                    </div>
+                </div>
+                <div class="col-lg-3 col-md-6 mb-3">
+                    <div class="d-grid">
+                        <button class="btn btn-echosense-secondary btn-lg" @onclick="GoToLegalAdvice">
+                            ⚖️ @LanguageService.GetText("Dashboard.LegalAdvice")
+                        </button>
+                        <small class="text-muted mt-1">@LanguageService.GetText("Dashboard.LegalAdviceDesc")</small>
+                    </div>
+                </div>
+                <div class="col-lg-3 col-md-6 mb-3">
+                    <div class="d-grid">
+                        <button class="btn btn-echosense-warning btn-lg" @onclick="GoToReports">
+                            📋 @LanguageService.GetText("Dashboard.Reports")
+                        </button>
+                        <small class="text-muted mt-1">@LanguageService.GetText("Dashboard.ReportsDesc")</small>
+                    </div>
+                </div>
+                <div class="col-lg-3 col-md-6 mb-3">
+                    <div class="d-grid">
+                        <button class="btn btn-echosense-success btn-lg" @onclick="TestDemo">
+                            🔬 @LanguageService.GetText("Dashboard.TestDemo")
+                        </button>
+                        <small class="text-muted mt-1">@LanguageService.GetText("Dashboard.TestDemoDesc")</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (isAuthenticated && userReports.Any())
+{
+    <!-- Recent Reports -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="echosense-card">
+                <div class="echosense-card-header">
+                    <h3 class="echosense-card-title">📋 @LanguageService.GetText("Dashboard.RecentReports")</h3>
+                    <button class="btn btn-echosense-secondary btn-sm" @onclick="GoToReports">
+                        @LanguageService.GetText("Dashboard.ViewAll")
+                    </button>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>@LanguageService.GetText("Dashboard.Date")</th>
+                                <th>@LanguageService.GetText("Dashboard.NoiseType")</th>
+                                <th>@LanguageService.GetText("Dashboard.Status")</th>
+                                <th>@LanguageService.GetText("Dashboard.Actions")</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var report in userReports.Take(5))
+                            {
+                                <tr>
+                                    <td>@report.CreatedAt.ToString("dd.MM.yyyy HH:mm")</td>
+                                    <td>
+                                        <span class="noise-level-indicator noise-level-@GetNoiseLevel(report.Category)">
+                                            @GetNoiseIcon(report.Category) @report.Category
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="status-badge status-@report.Status.ToString().ToLower()">
+                                            @GetStatusText(report.Status)
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <button class="btn btn-sm btn-outline-primary" @onclick="() => ViewReport(report.Id)">
+                                            @LanguageService.GetText("Dashboard.View")
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- German Tenant Rights Information -->
+<div class="row mb-4">
+    <div class="col-lg-8">
+        <div class="echosense-card">
+            <div class="echosense-card-header">
+                <h3 class="echosense-card-title">📖 @LanguageService.GetText("Dashboard.TenantRights")</h3>
+            </div>
+            <div class="legal-advice-section">
+                <h5>🏠 @LanguageService.GetText("Dashboard.RightToQuiet")</h5>
+                <p>@LanguageService.GetText("Dashboard.RightToQuietDesc")</p>
+            </div>
+            <div class="legal-advice-section">
+                <h5>📋 @LanguageService.GetText("Dashboard.Documentation")</h5>
+                <p>@LanguageService.GetText("Dashboard.DocumentationDesc")</p>
+            </div>
+            <div class="legal-advice-section">
+                <h5>⏰ @LanguageService.GetText("Dashboard.QuietHours")</h5>
+                <ul>
+                    <li><strong>@LanguageService.GetText("Dashboard.NightRest")</strong></li>
+                    <li><strong>@LanguageService.GetText("Dashboard.NoonRest")</strong></li>
+                    <li><strong>@LanguageService.GetText("Dashboard.SundayRest")</strong></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="echosense-card">
+            <div class="echosense-card-header">
+                <h4 class="echosense-card-title">🔗 @LanguageService.GetText("Dashboard.UsefulLinks")</h4>
+            </div>
+            <ul class="list-unstyled">
+                <li class="mb-2">
+                    <a href="https://www.mieterbund.de" target="_blank" class="text-decoration-none">
+                        🏛️ @LanguageService.GetText("Dashboard.GermanTenantAssoc")
+                    </a>
+                </li>
+                <li class="mb-2">
+                    <a href="https://www.umweltbundesamt.de/laerm" target="_blank" class="text-decoration-none">
+                        🌍 @LanguageService.GetText("Dashboard.EnvironmentalAgency")
+                    </a>
+                </li>
+                <li class="mb-2">
+                    <a href="https://www.verbraucherzentrale.de" target="_blank" class="text-decoration-none">
+                        ⚖️ @LanguageService.GetText("Dashboard.ConsumerCenter")
+                    </a>
+                </li>
+                <li class="mb-2">
+                    <a href="/legal-advice" class="text-decoration-none">
+                        🤖 @LanguageService.GetText("Dashboard.AIConsultation")
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+@code {
+    private bool isAuthenticated = false;
+    private bool apiServiceStatus = false;
+    private bool mlServiceStatus = false;
+    private List<EchoSense.Shared.Models.Report> userReports = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Subscribe to language changes
+        LanguageService.OnLanguageChanged += StateHasChanged;
+        
+        // Check authentication status
+        isAuthenticated = await ApiService.IsAuthenticated();
+        
+        // Check service availability
+        try
+        {
+            apiServiceStatus = true; // API service is running if we can call this
+            mlServiceStatus = await MLService.IsServiceAvailable();
+            
+            // Load user reports if authenticated
+            if (isAuthenticated)
+            {
+                try
+                {
+                    userReports = await ApiService.GetReportsAsync();
+                }
+                catch (InvalidOperationException)
+                {
+                    // Handle prerendering issues
+                    userReports = new List<EchoSense.Shared.Models.Report>();
+                }
+            }
+        }
+        catch
+        {
+            apiServiceStatus = false;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            // Load language preference after render to avoid prerendering issues
+            await LanguageService.GetLanguageAsync();
+            StateHasChanged();
+        }
+    }
+
+    public void Dispose()
+    {
+        LanguageService.OnLanguageChanged -= StateHasChanged;
+    }
+
+    private void GoToUploadAudio() => Navigation.NavigateTo("/upload-audio");
+    private void GoToLegalAdvice() => Navigation.NavigateTo("/legal-advice");
+    private void GoToReports() => Navigation.NavigateTo("/my-reports");
+    private void GoToRegister() => Navigation.NavigateTo("/register");
+    private void GoToLogin() => Navigation.NavigateTo("/login");
+    
+    private void TestDemo()
+    {
+        // Navigate to demo or open ML service docs
+        Navigation.NavigateTo("http://localhost:8000/docs", true);
+    }
+    
+    private void ViewReport(Guid reportId) => Navigation.NavigateTo($"/reports/{reportId}");
+
+    private string GetNoiseLevel(NoiseCategory noiseCategory) => noiseCategory switch
+    {
+        NoiseCategory.Construction or NoiseCategory.Machinery => "high",
+        NoiseCategory.Music or NoiseCategory.Shouting => "medium", 
+        _ => "low"
+    };
+
+    private string GetNoiseIcon(NoiseCategory noiseCategory) => noiseCategory switch
+    {
+        NoiseCategory.Construction => "🚧",
+        NoiseCategory.Music => "🎵",
+        NoiseCategory.Traffic => "🚗",
+        NoiseCategory.AnimalNoise => "🐕",
+        NoiseCategory.Machinery => "⚙️",
+        NoiseCategory.Shouting => "🗣️",
+        NoiseCategory.ImpactNoise => "�",
+        _ => "🔊"
+    };
+
+    private string GetStatusText(ReportStatus status) => status switch
+    {
+        ReportStatus.Pending => LanguageService.GetText("Status.Pending"),
+        ReportStatus.Processing => LanguageService.GetText("Status.Processing"),
+        ReportStatus.Classified => LanguageService.GetText("Status.Classified"),
+        ReportStatus.Reviewed => LanguageService.GetText("Status.Reviewed"),
+        ReportStatus.Archived => LanguageService.GetText("Status.Archived"),
+        ReportStatus.Rejected => LanguageService.GetText("Status.Rejected"),
+        _ => status.ToString()
+    };
+}

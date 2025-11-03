@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="EchoSense.Mobile.Views.RecordingPage"
+             xmlns:viewmodels="clr-namespace:EchoSense.Mobile.ViewModels"
+             x:DataType="viewmodels:RecordingPageViewModel"
+             Title="Record Incident">
+
+    <ScrollView>
+        <Grid Padding="20" RowSpacing="15">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Status Message -->
+            <Label Grid.Row="0" 
+                   Text="{Binding StatusMessage}"
+                   FontSize="16"
+                   HorizontalOptions="Center"
+                   HorizontalTextAlignment="Center" />
+
+            <!-- Recording Controls -->
+            <Frame Grid.Row="1" 
+                   BackgroundColor="LightGray"
+                   Padding="20"
+                   HasShadow="True">
+                <Grid RowSpacing="10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Duration Display -->
+                    <Label Grid.Row="0"
+                           Text="{Binding RecordingDuration}"
+                           FontSize="24"
+                           FontAttributes="Bold"
+                           HorizontalOptions="Center" />
+
+                    <!-- Volume Level Indicator -->
+                    <ProgressBar Grid.Row="1"
+                                 Progress="{Binding VolumeLevel}"
+                                 ProgressColor="Green"
+                                 BackgroundColor="Gray" />
+
+                    <!-- Recording Buttons -->
+                    <Grid Grid.Row="2" ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Button Grid.Column="0"
+                                Text="Start Recording"
+                                Command="{Binding StartRecordingCommand}"
+                                BackgroundColor="Red"
+                                TextColor="White" />
+
+                        <Button Grid.Column="1"
+                                Text="Stop Recording"
+                                Command="{Binding StopRecordingCommand}"
+                                BackgroundColor="DarkRed"
+                                TextColor="White" />
+                    </Grid>
+                </Grid>
+            </Frame>
+
+            <!-- Report Details -->
+            <Frame Grid.Row="2" 
+                   BackgroundColor="LightBlue"
+                   Padding="15"
+                   HasShadow="True">
+                <Grid RowSpacing="10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <Label Grid.Row="0"
+                           Text="Report Details"
+                           FontSize="18"
+                           FontAttributes="Bold" />
+
+                    <Entry Grid.Row="1"
+                           Placeholder="Report Title (required)"
+                           Text="{Binding Title}" />
+
+                    <Picker Grid.Row="2"
+                            Title="Noise Category"
+                            ItemsSource="{Binding NoiseCategories}"
+                            SelectedItem="{Binding SelectedCategory}" />
+
+                    <Editor Grid.Row="3"
+                            Placeholder="Description (optional)"
+                            Text="{Binding Description}"
+                            HeightRequest="100" />
+
+                    <!-- Location -->
+                    <Grid Grid.Row="4" ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <Label Grid.Column="0"
+                               Text="{Binding Location}"
+                               VerticalOptions="Center"
+                               FontSize="12" />
+
+                        <Button Grid.Column="1"
+                                Text="📍"
+                                Command="{Binding RefreshLocationCommand}"
+                                WidthRequest="40"
+                                HeightRequest="40" />
+                    </Grid>
+                </Grid>
+            </Frame>
+
+            <!-- Processing Indicator -->
+            <ActivityIndicator Grid.Row="3"
+                               IsVisible="{Binding IsProcessing}"
+                               IsRunning="{Binding IsProcessing}"
+                               Color="Blue"
+                               HorizontalOptions="Center" />
+
+            <!-- Submit Button -->
+            <Button Grid.Row="5"
+                    Text="Submit Report"
+                    Command="{Binding SubmitReportCommand}"
+                    BackgroundColor="Green"
+                    TextColor="White"
+                    FontSize="18"
+                    HeightRequest="50" />
+
+        </Grid>
+    </ScrollView>
+    
+</ContentPage>

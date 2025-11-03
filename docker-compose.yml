@@ -1,0 +1,93 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: echosense
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql
+    networks:
+      - echosense-network
+
+  # EchoSense API
+  api:
+    build:
+      context: ./src/EchoSense.Api
+      dockerfile: Dockerfile
+    ports:
+      - "5001:80"
+      - "7001:443"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__DefaultConnection=Host=postgres;Database=echosense;Username=postgres;Password=dev_password
+      - JWT__Secret=development-jwt-secret-key-32-characters-minimum-for-security-purposes
+      - MLService__BaseUrl=http://ml-service:8000
+    depends_on:
+      - postgres
+      - ml-service
+    volumes:
+      - api_uploads:/app/uploads
+    networks:
+      - echosense-network
+
+  # ML Service
+  ml-service:
+    build:
+      context: ./src/EchoSense.ML
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - LOG_LEVEL=INFO
+      - MODEL_CACHE_DIR=/app/models
+    volumes:
+      - ml_models:/app/models
+    networks:
+      - echosense-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Blazor Dashboard (Optional)
+  dashboard:
+    build:
+      context: ./src/EchoSense.Dashboard
+      dockerfile: Dockerfile
+    ports:
+      - "5002:80"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ApiBaseUrl=http://api:80
+    depends_on:
+      - api
+    networks:
+      - echosense-network
+
+  # Redis for caching (Optional)
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - echosense-network
+
+volumes:
+  postgres_data:
+  api_uploads:
+  ml_models:
+  redis_data:
+
+networks:
+  echosense-network:
+    driver: bridge

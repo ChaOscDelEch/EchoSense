@@ -1,0 +1,322 @@
+@page "/register"
+@using EchoSense.BlazorApp.Services
+@using EchoSense.Shared.DTOs
+@inject IApiService ApiService
+@inject NavigationManager Navigation
+@inject ILanguageService LanguageService
+@implements IDisposable
+
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="echosense-card">
+            <div class="echosense-card-header text-center">
+                <h2 class="echosense-card-title mb-0">
+                    👤 @LanguageService.GetText("Register.Title")
+                </h2>
+                <p class="text-muted mt-2">@LanguageService.GetText("Register.Description")</p>
+            </div>
+
+            <form @onsubmit="HandleSubmit" @onsubmit:preventDefault="true">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="firstName" class="form-label">@LanguageService.GetText("Register.FirstName") *</label>
+                            <input type="text" class="form-control form-control-echosense" id="firstName" 
+                                   @bind="registerModel.FirstName" required 
+                                   placeholder="@LanguageService.GetText("Register.FirstNamePlaceholder")" />
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="lastName" class="form-label">@LanguageService.GetText("Register.LastName") *</label>
+                            <input type="text" class="form-control form-control-echosense" id="lastName" 
+                                   @bind="registerModel.LastName" required 
+                                   placeholder="@LanguageService.GetText("Register.LastNamePlaceholder")" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="email" class="form-label">@LanguageService.GetText("Register.Email") *</label>
+                    <input type="email" class="form-control form-control-echosense" id="email" 
+                           @bind="registerModel.Email" required 
+                           placeholder="@LanguageService.GetText("Register.EmailPlaceholder")" />
+                </div>
+
+                <div class="mb-3">
+                    <label for="password" class="form-label">@LanguageService.GetText("Register.Password") *</label>
+                    <div class="input-group">
+                        <input type="@(showPassword ? "text" : "password")" 
+                               class="form-control form-control-echosense" id="password" 
+                               @bind="registerModel.Password" required 
+                               placeholder="@LanguageService.GetText("Register.PasswordMinLength")" />
+                        <button type="button" class="btn btn-outline-secondary" 
+                                @onclick="TogglePasswordVisibility">
+                            @(showPassword ? "👁️" : "👁️‍🗨️")
+                        </button>
+                    </div>
+                    <small class="form-text text-muted">
+                        @LanguageService.GetText("Register.PasswordRequirements")
+                    </small>
+                </div>
+
+                <div class="mb-3">
+                    <label for="confirmPassword" class="form-label">@LanguageService.GetText("Register.ConfirmPassword") *</label>
+                    <input type="password" class="form-control form-control-echosense" id="confirmPassword" 
+                           @bind="registerModel.ConfirmPassword" required 
+                           placeholder="@LanguageService.GetText("Register.PasswordRepeat")" />
+                </div>
+
+                <div class="mb-3">
+                    <label for="address" class="form-label">@LanguageService.GetText("Register.Address")</label>
+                    <textarea class="form-control form-control-echosense" id="address" rows="3"
+                              @bind="registerModel.Address" 
+                              placeholder="@LanguageService.GetText("Register.AddressPlaceholder")"></textarea>
+                    <small class="form-text text-muted">
+                        @LanguageService.GetText("Register.AddressHelp")
+                    </small>
+                </div>
+
+                <div class="mb-3 form-check">
+                    <input type="checkbox" class="form-check-input" id="acceptTerms" 
+                           @bind="registerModel.AcceptTerms" required />
+                    <label class="form-check-label" for="acceptTerms">
+                        @LanguageService.GetText("Register.AcceptTerms") <a href="/terms" target="_blank">@LanguageService.GetText("TermsOfService")</a> *
+                    </label>
+                </div>
+
+                <div class="mb-3 form-check">
+                    <input type="checkbox" class="form-check-input" id="acceptPrivacy" 
+                           @bind="registerModel.AcceptPrivacy" required />
+                    <label class="form-check-label" for="acceptPrivacy">
+                        @LanguageService.GetText("Register.AcceptPrivacy") <a href="/privacy" target="_blank">@LanguageService.GetText("PrivacyPolicy")</a> *
+                    </label>
+                </div>
+
+                <div class="mb-3 form-check">
+                    <input type="checkbox" class="form-check-input" id="newsletter" 
+                           @bind="registerModel.Newsletter" />
+                    <label class="form-check-label" for="newsletter">
+                        @LanguageService.GetText("Register.Newsletter")
+                    </label>
+                </div>
+
+                @if (!string.IsNullOrEmpty(errorMessage))
+                {
+                    <div class="alert alert-danger">
+                        ❌ @errorMessage
+                    </div>
+                }
+
+                @if (!string.IsNullOrEmpty(successMessage))
+                {
+                    <div class="alert alert-success">
+                        ✅ @successMessage
+                    </div>
+                }
+
+                <div class="d-grid gap-2 mb-3">
+                    <button type="submit" class="btn btn-echosense-primary" disabled="@isLoading">
+                        @if (isLoading)
+                        {
+                            <span class="spinner-border spinner-border-sm me-2"></span>
+                            <text>@LanguageService.GetText("Register.Processing")</text>
+                        }
+                        else
+                        {
+                            <text>👤 @LanguageService.GetText("Register.CreateAccount")</text>
+                        }
+                    </button>
+                </div>
+            </form>
+
+            <hr class="my-4">
+
+            <div class="text-center">
+                <p class="mb-3">@LanguageService.GetText("Register.AlreadyHaveAccount")</p>
+                <a href="/login" class="btn btn-outline-primary w-100">
+                    🔐 @LanguageService.GetText("Register.LoginNow")
+                </a>
+            </div>
+        </div>
+
+        <div class="legal-advice-section text-center">
+            <h6>🛡️ @LanguageService.GetText("Register.SecurityTitle")</h6>
+            <p class="small">
+                @LanguageService.GetText("Register.SecurityDescription")
+            </p>
+        </div>
+    </div>
+</div>
+
+@code {
+    private RegisterModel registerModel = new();
+    private bool isLoading = false;
+    private bool showPassword = false;
+    private string errorMessage = "";
+    private string successMessage = "";
+
+    private async Task HandleSubmit()
+    {
+        if (!IsFormValid()) return;
+
+        isLoading = true;
+        errorMessage = "";
+        successMessage = "";
+
+        try
+        {
+            var request = new RegisterRequest
+            {
+                Name = $"{registerModel.FirstName} {registerModel.LastName}".Trim(),
+                Email = registerModel.Email,
+                Password = registerModel.Password,
+                AcceptPrivacyPolicy = registerModel.AcceptPrivacy
+            };
+            var result = await ApiService.RegisterAsync(request);
+            
+            if (result)
+            {
+                successMessage = LanguageService.GetText("Register.Success");
+                
+                // Wait a moment then redirect to login
+                await Task.Delay(2000);
+                Navigation.NavigateTo("/login");
+            }
+            else
+            {
+                errorMessage = LanguageService.GetText("Register.Error.Failed");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Registration error: {ex.Message}");
+            errorMessage = LanguageService.GetText("Register.Error.Generic");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private bool IsFormValid()
+    {
+        if (string.IsNullOrWhiteSpace(registerModel.FirstName))
+        {
+            errorMessage = LanguageService.GetText("Register.Error.FirstNameRequired");
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(registerModel.LastName))
+        {
+            errorMessage = LanguageService.GetText("Register.Error.LastNameRequired");
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(registerModel.Email))
+        {
+            errorMessage = LanguageService.GetText("Register.Error.EmailRequired");
+            return false;
+        }
+
+        if (!IsValidEmail(registerModel.Email))
+        {
+            errorMessage = LanguageService.GetText("Register.Error.EmailInvalid");
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(registerModel.Password))
+        {
+            errorMessage = LanguageService.GetText("Register.Error.PasswordRequired");
+            return false;
+        }
+
+        if (registerModel.Password.Length < 8)
+        {
+            errorMessage = LanguageService.GetText("Register.Error.PasswordTooShort");
+            return false;
+        }
+
+        if (!IsPasswordStrong(registerModel.Password))
+        {
+            errorMessage = LanguageService.GetText("Register.Error.PasswordWeak");
+            return false;
+        }
+
+        if (registerModel.Password != registerModel.ConfirmPassword)
+        {
+            errorMessage = LanguageService.GetText("Register.Error.PasswordMismatch");
+            return false;
+        }
+
+        if (!registerModel.AcceptTerms)
+        {
+            errorMessage = LanguageService.GetText("Register.Error.TermsRequired");
+            return false;
+        }
+
+        if (!registerModel.AcceptPrivacy)
+        {
+            errorMessage = LanguageService.GetText("Register.Error.PrivacyRequired");
+            return false;
+        }
+
+        return true;
+    }
+
+    private void TogglePasswordVisibility()
+    {
+        showPassword = !showPassword;
+    }
+
+    private bool IsValidEmail(string email)
+    {
+        try
+        {
+            var addr = new System.Net.Mail.MailAddress(email);
+            return addr.Address == email;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private bool IsPasswordStrong(string password)
+    {
+        return password.Any(char.IsUpper) && 
+               password.Any(char.IsLower) && 
+               password.Any(char.IsDigit);
+    }
+
+    protected override void OnInitialized()
+    {
+        LanguageService.OnLanguageChanged += HandleLanguageChanged;
+    }
+
+    public void Dispose()
+    {
+        if (LanguageService != null)
+        {
+            LanguageService.OnLanguageChanged -= HandleLanguageChanged;
+        }
+    }
+
+    private void HandleLanguageChanged()
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    public class RegisterModel
+    {
+        public string FirstName { get; set; } = "";
+        public string LastName { get; set; } = "";
+        public string Email { get; set; } = "";
+        public string Password { get; set; } = "";
+        public string ConfirmPassword { get; set; } = "";
+        public string Address { get; set; } = "";
+        public bool AcceptTerms { get; set; } = false;
+        public bool AcceptPrivacy { get; set; } = false;
+        public bool Newsletter { get; set; } = false;
+    }
+}

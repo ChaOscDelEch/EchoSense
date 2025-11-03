@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="456" height="456" viewBox="0 0 456 456">
+  <rect width="456" height="456" fill="#512BD4"/>
+  <circle cx="228" cy="178" r="80" fill="#ffffff" opacity="0.2"/>
+  <text x="228" y="320" font-family="Arial" font-size="32" font-weight="bold" text-anchor="middle" fill="#ffffff">EchoSense</text>
+  <text x="228" y="360" font-family="Arial" font-size="16" text-anchor="middle" fill="#ffffff" opacity="0.8">Noise Reporting System</text>
+</svg>

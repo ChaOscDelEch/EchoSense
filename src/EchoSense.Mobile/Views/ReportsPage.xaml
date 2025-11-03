@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage x:Class="EchoSense.Mobile.Views.ReportsPage"
+             xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             Title="My Reports">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Label Grid.Row="0" 
+               Text="Your Noise Reports"
+               FontSize="24"
+               FontAttributes="Bold"
+               Margin="20,10"
+               HorizontalOptions="Center" />
+
+        <ScrollView Grid.Row="1">
+            <StackLayout x:Name="ReportsContainer" 
+                        Padding="20">
+                
+                <Label Text="Loading reports..." 
+                       HorizontalOptions="Center"
+                       TextColor="Gray"
+                       IsVisible="{Binding IsLoading}" />
+                
+                <Label Text="No reports found. Start by recording some noise!"
+                       HorizontalOptions="Center"
+                       TextColor="Gray"
+                       IsVisible="{Binding NoReports}" />
+
+            </StackLayout>
+        </ScrollView>
+    </Grid>
+
+</ContentPage>

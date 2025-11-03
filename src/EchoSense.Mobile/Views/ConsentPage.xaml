@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="EchoSense.Mobile.Views.ConsentPage"
+             xmlns:viewmodels="clr-namespace:EchoSense.Mobile.ViewModels"
+             x:DataType="viewmodels:ConsentPageViewModel"
+             Title="Datenschutz und Einwilligung"
+             BackgroundColor="White">
+
+    <ScrollView Padding="20">
+        <StackLayout Spacing="20">
+            
+            <!-- Header -->
+            <Frame BackgroundColor="#2196F3" HasShadow="True" Padding="20">
+                <StackLayout>
+                    <Label Text="🔒 EchoSense Datenschutz"
+                           FontSize="24"
+                           FontAttributes="Bold"
+                           TextColor="White"
+                           HorizontalOptions="Center" />
+                    <Label Text="Ihre Privatsphäre ist uns wichtig"
+                           FontSize="16"
+                           TextColor="White"
+                           HorizontalOptions="Center"
+                           Margin="0,10,0,0" />
+                </StackLayout>
+            </Frame>
+
+            <!-- Introduction -->
+            <Label Text="Bevor Sie EchoSense nutzen können, müssen Sie den folgenden Datenschutzbestimmungen zustimmen. Bitte lesen Sie diese sorgfältig durch."
+                   FontSize="16"
+                   LineBreakMode="WordWrap" />
+
+            <!-- Privacy Policy Section -->
+            <Frame BackgroundColor="#F5F5F5" HasShadow="False" Padding="15">
+                <StackLayout Spacing="10">
+                    <Label Text="📋 Datenschutzerklärung"
+                           FontSize="18"
+                           FontAttributes="Bold" />
+                    
+                    <Button Text="Vollständige Datenschutzerklärung anzeigen"
+                            Command="{Binding ViewPrivacyPolicyCommand}"
+                            BackgroundColor="#2196F3"
+                            TextColor="White" />
+                    
+                    <StackLayout Orientation="Horizontal">
+                        <CheckBox x:Name="PrivacyPolicyCheckBox"
+                                  IsChecked="{Binding HasReadPrivacyPolicy}" />
+                        <Label Text="Ich habe die Datenschutzerklärung gelesen und verstanden"
+                               VerticalOptions="Center"
+                               Margin="10,0,0,0" />
+                    </StackLayout>
+                </StackLayout>
+            </Frame>
+
+            <!-- Consent Sections -->
+            <Frame BackgroundColor="#E8F5E8" HasShadow="False" Padding="15">
+                <StackLayout Spacing="15">
+                    <Label Text="✅ Ihre Einwilligung"
+                           FontSize="18"
+                           FontAttributes="Bold" />
+
+                    <!-- Data Collection Consent -->
+                    <StackLayout Spacing="5">
+                        <StackLayout Orientation="Horizontal">
+                            <CheckBox IsChecked="{Binding AcceptDataCollection}" />
+                            <Label Text="Datensammlung für Lärmberichte"
+                                   FontAttributes="Bold"
+                                   VerticalOptions="Center"
+                                   Margin="10,0,0,0" />
+                        </StackLayout>
+                        <Label Text="Ich erlaube die Sammlung von Audiodaten und Metadaten für die Erstellung von Lärmberichten."
+                               FontSize="12"
+                               TextColor="Gray"
+                               Margin="32,0,0,0" />
+                    </StackLayout>
+
+                    <!-- Location Tracking -->
+                    <StackLayout Spacing="5">
+                        <StackLayout Orientation="Horizontal">
+                            <CheckBox IsChecked="{Binding AcceptLocationTracking}" />
+                            <Label Text="Standortdaten (optional)"
+                                   FontAttributes="Bold"
+                                   VerticalOptions="Center"
+                                   Margin="10,0,0,0" />
+                        </StackLayout>
+                        <Label Text="Ich erlaube die Erfassung meines Standorts zur geografischen Zuordnung von Lärmvorfällen."
+                               FontSize="12"
+                               TextColor="Gray"
+                               Margin="32,0,0,0" />
+                    </StackLayout>
+
+                    <!-- Audio Recording -->
+                    <StackLayout Spacing="5">
+                        <StackLayout Orientation="Horizontal">
+                            <CheckBox IsChecked="{Binding AcceptAudioRecording}" />
+                            <Label Text="Audioaufnahmen"
+                                   FontAttributes="Bold"
+                                   VerticalOptions="Center"
+                                   Margin="10,0,0,0" />
+                        </StackLayout>
+                        <Label Text="Ich erlaube die Aufnahme kurzer Audioproben (10-60 Sekunden) zur Lärmklassifizierung."
+                               FontSize="12"
+                               TextColor="Gray"
+                               Margin="32,0,0,0" />
+                    </StackLayout>
+
+                    <!-- Data Retention -->
+                    <StackLayout Spacing="5">
+                        <StackLayout Orientation="Horizontal">
+                            <CheckBox IsChecked="{Binding AcceptDataRetention}" />
+                            <Label Text="Datenaufbewahrung"
+                                   FontAttributes="Bold"
+                                   VerticalOptions="Center"
+                                   Margin="10,0,0,0" />
+                        </StackLayout>
+                        <Label Text="Ich verstehe, dass meine Daten für maximal 90 Tage gespeichert und dann automatisch gelöscht werden."
+                               FontSize="12"
+                               TextColor="Gray"
+                               Margin="32,0,0,0" />
+                        <Button Text="Datenaufbewahrungsrichtlinien anzeigen"
+                                Command="{Binding ViewDataRetentionPolicyCommand}"
+                                BackgroundColor="LightGray"
+                                TextColor="Black"
+                                FontSize="12"
+                                Margin="32,5,0,0" />
+                    </StackLayout>
+                </StackLayout>
+            </Frame>
+
+            <!-- Key Privacy Points -->
+            <Frame BackgroundColor="#FFF3E0" HasShadow="False" Padding="15">
+                <StackLayout Spacing="10">
+                    <Label Text="🛡️ Wichtige Datenschutz-Hinweise"
+                           FontSize="16"
+                           FontAttributes="Bold" />
+                    
+                    <Label Text="• KEINE Spracherkennung oder Personenidentifikation"
+                           FontSize="14" />
+                    <Label Text="• Automatische Datenlöschung nach 90 Tagen"
+                           FontSize="14" />
+                    <Label Text="• Verschlüsselung aller gespeicherten Daten"
+                           FontSize="14" />
+                    <Label Text="• Jederzeit widerrufbare Einwilligung"
+                           FontSize="14" />
+                    <Label Text="• Vollständige DSGVO-Konformität"
+                           FontSize="14" />
+                </StackLayout>
+            </Frame>
+
+            <!-- Your Rights -->
+            <Frame BackgroundColor="#E3F2FD" HasShadow="False" Padding="15">
+                <StackLayout Spacing="10">
+                    <Label Text="⚖️ Ihre Rechte"
+                           FontSize="16"
+                           FontAttributes="Bold" />
+                    
+                    <Label Text="Sie haben jederzeit das Recht auf:"
+                           FontSize="14"
+                           FontAttributes="Bold" />
+                    
+                    <Label Text="• Auskunft über Ihre gespeicherten Daten"
+                           FontSize="14" />
+                    <Label Text="• Berichtigung unrichtiger Daten"
+                           FontSize="14" />
+                    <Label Text="• Löschung Ihrer Daten"
+                           FontSize="14" />
+                    <Label Text="• Datenübertragbarkeit"
+                           FontSize="14" />
+                    <Label Text="• Widerruf der Einwilligung"
+                           FontSize="14" />
+                </StackLayout>
+            </Frame>
+
+            <!-- Legal Notice -->
+            <Label Text="Diese Einwilligung können Sie jederzeit in den App-Einstellungen widerrufen. Bei Fragen wenden Sie sich an: privacy@echosense.app"
+                   FontSize="12"
+                   TextColor="Gray"
+                   HorizontalOptions="Center"
+                   HorizontalTextAlignment="Center" />
+
+            <!-- Continue Button -->
+            <Button Text="Zustimmen und Fortfahren"
+                    Command="{Binding ContinueCommand}"
+                    BackgroundColor="#4CAF50"
+                    TextColor="White"
+                    FontSize="18"
+                    HeightRequest="60"
+                    Margin="0,20,0,40" />
+
+        </StackLayout>
+    </ScrollView>
+
+</ContentPage>

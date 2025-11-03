@@ -1,0 +1,184 @@
+@page "/login"
+@using EchoSense.BlazorApp.Services
+@using EchoSense.Shared.DTOs
+@inject IApiService ApiService
+@inject NavigationManager Navigation
+
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-4">
+        <div class="echosense-card">
+            <div class="echosense-card-header text-center">
+                <h2 class="echosense-card-title mb-0">
+                    🔐 Anmelden
+                </h2>
+                <p class="text-muted mt-2">Bei EchoSense anmelden</p>
+            </div>
+
+            <form @onsubmit="HandleSubmit" @onsubmit:preventDefault="true">
+                <div class="mb-3">
+                    <label for="email" class="form-label">E-Mail-Adresse</label>
+                    <input type="email" class="form-control form-control-echosense" id="email" 
+                           @bind="loginModel.Email" required 
+                           placeholder="ihre.email@example.com" />
+                </div>
+
+                <div class="mb-3">
+                    <label for="password" class="form-label">Passwort</label>
+                    <div class="input-group">
+                        <input type="@(showPassword ? "text" : "password")" 
+                               class="form-control form-control-echosense" id="password" 
+                               @bind="loginModel.Password" required 
+                               placeholder="Ihr Passwort" />
+                        <button type="button" class="btn btn-outline-secondary" 
+                                @onclick="TogglePasswordVisibility">
+                            @(showPassword ? "👁️" : "👁️‍🗨️")
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mb-3 form-check">
+                    <input type="checkbox" class="form-check-input" id="rememberMe" 
+                           @bind="loginModel.RememberMe" />
+                    <label class="form-check-label" for="rememberMe">
+                        Angemeldet bleiben
+                    </label>
+                </div>
+
+                @if (!string.IsNullOrEmpty(errorMessage))
+                {
+                    <div class="alert alert-danger">
+                        ❌ @errorMessage
+                    </div>
+                }
+
+                <div class="d-grid gap-2 mb-3">
+                    <button type="submit" class="btn btn-echosense-primary" disabled="@isLoading">
+                        @if (isLoading)
+                        {
+                            <span class="spinner-border spinner-border-sm me-2"></span>
+                            <text>Anmeldung...</text>
+                        }
+                        else
+                        {
+                            <text>🔐 Anmelden</text>
+                        }
+                    </button>
+                </div>
+            </form>
+
+            <div class="text-center">
+                <a href="/forgot-password" class="text-decoration-none">
+                    Passwort vergessen?
+                </a>
+            </div>
+
+            <hr class="my-4">
+
+            <div class="text-center">
+                <p class="mb-3">Noch kein Konto?</p>
+                <a href="/register" class="btn btn-outline-primary w-100">
+                    👤 Jetzt registrieren
+                </a>
+            </div>
+        </div>
+
+        <div class="legal-advice-section text-center">
+            <h6>🛡️ Datenschutz</h6>
+            <p class="small">
+                Ihre Daten werden nach deutschen Datenschutzgesetzen (DSGVO) verarbeitet und geschützt.
+            </p>
+        </div>
+    </div>
+</div>
+
+@code {
+    private LoginModel loginModel = new();
+    private bool isLoading = false;
+    private bool showPassword = false;
+    private string errorMessage = "";
+
+    private async Task HandleSubmit()
+    {
+        if (!IsFormValid()) return;
+
+        isLoading = true;
+        errorMessage = "";
+
+        try
+        {
+            var request = new LoginRequest 
+            { 
+                Email = loginModel.Email, 
+                Password = loginModel.Password 
+            };
+            var token = await ApiService.LoginAsync(request);
+            
+            if (!string.IsNullOrEmpty(token))
+            {
+                // Successfully logged in, redirect to dashboard
+                Navigation.NavigateTo("/");
+            }
+            else
+            {
+                errorMessage = "Anmeldung fehlgeschlagen. Bitte prüfen Sie Ihre Angaben.";
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Login error: {ex.Message}");
+            errorMessage = "Ein Fehler ist aufgetreten. Bitte versuchen Sie es später erneut.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private bool IsFormValid()
+    {
+        if (string.IsNullOrWhiteSpace(loginModel.Email))
+        {
+            errorMessage = "Bitte geben Sie Ihre E-Mail-Adresse ein.";
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(loginModel.Password))
+        {
+            errorMessage = "Bitte geben Sie Ihr Passwort ein.";
+            return false;
+        }
+
+        if (!IsValidEmail(loginModel.Email))
+        {
+            errorMessage = "Bitte geben Sie eine gültige E-Mail-Adresse ein.";
+            return false;
+        }
+
+        return true;
+    }
+
+    private void TogglePasswordVisibility()
+    {
+        showPassword = !showPassword;
+    }
+
+    private bool IsValidEmail(string email)
+    {
+        try
+        {
+            var addr = new System.Net.Mail.MailAddress(email);
+            return addr.Address == email;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    public class LoginModel
+    {
+        public string Email { get; set; } = "";
+        public string Password { get; set; } = "";
+        public bool RememberMe { get; set; } = false;
+    }
+}

@@ -1,0 +1,13 @@
+@page "/logout"
+@using EchoSense.BlazorApp.Services
+@inject NavigationManager Navigation
+@inject IApiService ApiService
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        // Clear authentication and redirect to home
+        await ApiService.LogoutAsync();
+        Navigation.NavigateTo("/");
+    }
+}

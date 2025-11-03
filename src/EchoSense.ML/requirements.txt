@@ -1,0 +1,26 @@
+# EchoSense ML Service - Audio Classification Microservice
+
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+python-multipart==0.0.20  # REQUIRED for file uploads - updated version
+numpy==1.24.3
+librosa==0.10.1
+tensorflow==2.15.0
+tensorflow-hub==0.15.0
+soundfile==0.12.1
+matplotlib==3.7.2
+scipy==1.11.3
+pydantic==2.5.0
+python-json-logger==2.0.7
+
+# For spectrogram generation
+Pillow==10.1.0
+
+# For model serving
+transformers==4.36.0
+torch==2.1.1
+torchaudio==2.1.1
+
+# Audio processing
+pydub==0.25.1
+resampy==0.4.2

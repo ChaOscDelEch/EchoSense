@@ -1,0 +1,557 @@
+@page "/upload-audio"
+@using System.Net.Http.Headers
+@using System.Text.Json
+@using EchoSense.Shared.DTOs.Audio
+@using SharedAudioTypes = EchoSense.Shared.DTOs.Audio
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@inject IJSRuntime JSRuntime
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+<div class="row">
+    <div class="col-12">
+        <div class="echosense-card">
+            <div class="echosense-card-header d-flex justify-content-between align-items-center">
+                <h2 class="echosense-card-title">
+                    🎵 Upload Audio for Analysis
+                </h2>
+                @if (uploadLimit != null)
+                {
+                    <span class="badge @(uploadLimit.RemainingUploads > 0 ? "bg-success" : "bg-danger")">
+                        @uploadLimit.RemainingUploads / 5 uploads remaining today
+                    </span>
+                }
+            </div>
+            
+            <div class="row">
+                <div class="col-lg-8">
+                    <p class="lead mb-4">
+                        Upload an audio recording of the noise issue. Our AI will analyze it and provide legal guidance based on German noise regulations.
+                    </p>
+
+                    @if (errorMessage != null)
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <strong>Error:</strong> @errorMessage
+                            <button type="button" class="btn-close" @onclick="() => errorMessage = null"></button>
+                        </div>
+                    }
+
+                    @* Show upload zone if: not processing AND (limit not loaded yet OR has remaining uploads) *@
+                    @if (!isProcessing && (uploadLimit == null || uploadLimit.RemainingUploads > 0))
+                    {
+                        <div class="mb-4">
+                            <label class="audio-upload-zone @(isDragOver ? "dragover" : "")" 
+                                   @ondrop="HandleDrop" 
+                                   @ondragenter="HandleDragEnter" 
+                                   @ondragleave="HandleDragLeave" 
+                                   @ondragover:preventDefault="true">
+                                
+                                <InputFile id="file-input" OnChange="OnFileSelected" accept=".wav,.mp3,.ogg,.m4a,.flac,audio/*" style="display: none;" />
+                                
+                                <div class="text-center" @onclick="TriggerFileInput">
+                                    <div class="fs-1 mb-3">🎵</div>
+                                    <h4 class="mb-3">Drop audio file here or click to browse</h4>
+                                    <p class="text-muted mb-3">
+                                        Supported: WAV, MP3, OGG, M4A, FLAC<br>
+                                        Maximum size: 50 MB
+                                    </p>
+                                    <button type="button" class="btn btn-echosense-primary">
+                                        📁 Select Audio File
+                                    </button>
+                                </div>
+                            </label>
+                        </div>
+
+                        @if (selectedFile != null)
+                        {
+                            <div class="echosense-card mb-4">
+                                <h5>📎 Selected File</h5>
+                                <p><strong>Name:</strong> @selectedFile.Name</p>
+                                <p><strong>Size:</strong> @FormatFileSize(selectedFile.Size)</p>
+                                <p><strong>Type:</strong> @selectedFile.ContentType</p>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label">📍 Location (Optional)</label>
+                                    <input type="text" class="form-control" @bind="location" placeholder="e.g., Berlin, Mitte" />
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label">🕐 Incident Time (Optional)</label>
+                                    <input type="datetime-local" class="form-control" @bind="incidentTime" />
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label">🏢 Building Type (Optional)</label>
+                                    <select class="form-select" @bind="buildingType">
+                                        <option value="">-- Select --</option>
+                                        <option value="residential">Residential (Wohngebiet)</option>
+                                        <option value="mixed-use">Mixed-Use (Mischgebiet)</option>
+                                        <option value="commercial">Commercial/Industrial (Gewerbegebiet)</option>
+                                    </select>
+                                </div>
+                                
+                                <button class="btn btn-echosense-primary me-2" @onclick="UploadAndAnalyze">
+                                    🚀 Upload & Analyze
+                                </button>
+                                <button class="btn btn-echosense-secondary" @onclick="ClearFile">
+                                    🗑️ Remove
+                                </button>
+                            </div>
+                        }
+                    }
+                    else if (!isProcessing && uploadLimit?.RemainingUploads == 0)
+                    {
+                        <div class="alert alert-warning">
+                            <h5>⚠️ Upload Limit Reached</h5>
+                            <p>You've reached the maximum of 5 uploads per day (free tier).</p>
+                            <p>Your limit will reset at <strong>@uploadLimit.NextResetTime?.ToString("HH:mm") UTC</strong></p>
+                        </div>
+                    }
+
+                    @if (isProcessing)
+                    {
+                        <div class="text-center p-5">
+                            <div class="loading-pulse fs-1 mb-3">🤖</div>
+                            <h4>@progressText</h4>
+                            <div class="progress-echosense mt-3">
+                                <div class="progress-bar progress-bar-striped progress-bar-animated" style="width: @(progress)%"></div>
+                            </div>
+                            <p class="text-muted mt-2">This may take a moment...</p>
+                        </div>
+                    }
+
+                    @if (mlResult != null && !isProcessing)
+                    {
+                        <div class="echosense-card mb-4">
+                            <div class="echosense-card-header">
+                                <h3 class="echosense-card-title">📊 ML Classification Results</h3>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="noise-level-indicator noise-level-@GetNoiseLevel(mlResult.NoiseType) mb-3">
+                                        @GetNoiseIcon(mlResult.NoiseType) @mlResult.Classification
+                                    </div>
+                                    
+                                    <p><strong>Noise Type:</strong> @mlResult.NoiseType</p>
+                                    <p><strong>Confidence:</strong> @((mlResult.Confidence * 100).ToString("F1"))%</p>
+                                    @if (mlResult.DecibelEstimate.HasValue)
+                                    {
+                                        <p><strong>Estimated Level:</strong> @mlResult.DecibelEstimate.Value.ToString("F1") dB</p>
+                                    }
+                                </div>
+                                <div class="col-md-6">
+                                    @if (isLoadingAi)
+                                    {
+                                        <div class="text-center">
+                                            <div class="spinner-border text-primary" role="status">
+                                                <span class="visually-hidden">Loading AI analysis...</span>
+                                            </div>
+                                            <p class="mt-2 text-muted">AI is analyzing your audio...</p>
+                                        </div>
+                                    }
+                                    else if (aiAnalysis != null)
+                                    {
+                                        <div class="alert alert-success">
+                                            <strong>✅ AI Analysis Ready!</strong>
+                                            <p class="mb-0">Scroll down to see detailed legal guidance.</p>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    }
+
+                    @if (aiAnalysis != null && !isProcessing)
+                    {
+                        <div class="echosense-card mb-4">
+                            <div class="echosense-card-header">
+                                <h3 class="echosense-card-title">🤖 AI Legal Analysis</h3>
+                            </div>
+                            
+                            <div class="ai-analysis-content">
+                                @((MarkupString)aiAnalysis.Replace("\n", "<br/>"))
+                            </div>
+                            
+                            <hr />
+                            
+                            <h6>Next Steps</h6>
+                            <div class="d-grid gap-2">
+                                <button class="btn btn-echosense-primary" @onclick="AskMoreQuestions">
+                                    💬 Ask AI More Questions
+                                </button>
+                                <button class="btn btn-echosense-success" @onclick="CreateReportFromAnalysis">
+                                    📋 Create Report from Analysis
+                                </button>
+                                <button class="btn btn-outline-primary" @onclick="DownloadAudio">
+                                    ⬇️ Download Original Audio
+                                </button>
+                                <button class="btn btn-outline-secondary" @onclick="ViewMyAudioFiles">
+                                    📁 View My Audio Files
+                                </button>
+                            </div>
+                        </div>
+                    }
+
+                    @if (uploadedAudioFileId != null && !isProcessing)
+                    {
+                        <div class="alert alert-info">
+                            <p class="mb-2"><strong>Audio File Saved!</strong></p>
+                            <p class="mb-0">You can re-analyze this audio later from your audio files list.</p>
+                        </div>
+                    }
+                </div>
+                
+                <div class="col-lg-4">
+                    <div class="echosense-card">
+                        <h5>💡 Recording Tips</h5>
+                        <ul class="list-unstyled">
+                            <li class="mb-2">🎯 <strong>Keep it quiet:</strong> Minimize background noise</li>
+                            <li class="mb-2">📍 <strong>Get close:</strong> Record as close to the source as possible</li>
+                            <li class="mb-2">⏱️ <strong>Duration:</strong> 10-30 seconds is usually enough</li>
+                            <li class="mb-2">🔊 <strong>Volume:</strong> Let the device auto-adjust levels</li>
+                            <li class="mb-2">🌙 <strong>Night noise:</strong> Special legal limits apply (22:00-06:00)</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="echosense-card">
+                        <h5>🔍 Common Noise Types</h5>
+                        <div class="row">
+                            <div class="col-6">
+                                <p>🚧 Construction</p>
+                                <p>🎵 Music</p>
+                                <p>🗣️ Voices</p>
+                            </div>
+                            <div class="col-6">
+                                <p>🚗 Traffic</p>
+                                <p>🐕 Dog Barking</p>
+                                <p>⚙️ Machinery</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="echosense-card">
+                        <h5>⚖️ Legal Context</h5>
+                        <p class="small">
+                            Our AI analyzes your audio against German noise regulations (TA Lärm, BImSchG) and provides 
+                            specific guidance for tenant rights.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private IBrowserFile? selectedFile;
+    private bool isProcessing = false;
+    private bool isLoadingAi = false;
+    private bool isDragOver = false;
+    private int progress = 0;
+    private string progressText = "";
+    private string? errorMessage;
+    
+    // Context fields
+    private string? location;
+    private DateTime? incidentTime;
+    private string? buildingType;
+    
+    // Results
+    private SharedAudioTypes.AudioClassificationResult? mlResult;
+    private string? aiAnalysis;
+    private Guid? uploadedAudioFileId;
+    private Guid? aiConversationId;
+    
+    // Rate limiting
+    private UploadLimitInfo? uploadLimit;
+    
+    private class UploadLimitInfo
+    {
+        public bool CanUpload { get; set; }
+        public int RemainingUploads { get; set; }
+        public DateTime? NextResetTime { get; set; }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadUploadLimit();
+    }
+
+    private async Task LoadUploadLimit()
+    {
+        try
+        {
+            var response = await Http.GetFromJsonAsync<JsonElement>("/api/audio/upload-limit");
+            uploadLimit = new UploadLimitInfo
+            {
+                CanUpload = response.GetProperty("canUpload").GetBoolean(),
+                RemainingUploads = response.GetProperty("remainingUploads").GetInt32(),
+                NextResetTime = response.TryGetProperty("resetTime", out var resetProp) && resetProp.ValueKind != JsonValueKind.Null
+                    ? resetProp.GetDateTime()
+                    : null
+            };
+            Console.WriteLine($"Upload limit loaded: CanUpload={uploadLimit.CanUpload}, Remaining={uploadLimit.RemainingUploads}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading upload limit: {ex.Message}");
+            // Set default values so upload zone still shows
+            uploadLimit = new UploadLimitInfo
+            {
+                CanUpload = true,
+                RemainingUploads = 5,
+                NextResetTime = null
+            };
+        }
+    }
+
+    private async Task TriggerFileInput()
+    {
+        await JSRuntime.InvokeVoidAsync("eval", "document.getElementById('file-input').click()");
+    }
+
+    private async Task OnFileSelected(InputFileChangeEventArgs e)
+    {
+        try
+        {
+            selectedFile = e.File;
+            
+            if (selectedFile != null)
+            {
+                // Validate file size
+                if (selectedFile.Size > 50 * 1024 * 1024)
+                {
+                    errorMessage = "File size exceeds 50MB limit";
+                    selectedFile = null;
+                    return;
+                }
+                
+                // Validate file type
+                var extension = Path.GetExtension(selectedFile.Name).ToLowerInvariant();
+                var allowedExtensions = new[] { ".wav", ".mp3", ".ogg", ".m4a", ".flac" };
+                
+                if (!allowedExtensions.Contains(extension))
+                {
+                    errorMessage = $"File type not supported. Allowed: {string.Join(", ", allowedExtensions)}";
+                    selectedFile = null;
+                    return;
+                }
+                
+                errorMessage = null;
+            }
+            
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error selecting file: {ex.Message}");
+            errorMessage = $"Error selecting file: {ex.Message}";
+            selectedFile = null;
+            StateHasChanged();
+        }
+    }
+
+    private void HandleDragEnter() => isDragOver = true;
+    private void HandleDragLeave() => isDragOver = false;
+    private void HandleDrop() => isDragOver = false;
+
+    private async Task UploadAndAnalyze()
+    {
+        if (selectedFile == null) return;
+
+        isProcessing = true;
+        progress = 0;
+        progressText = "Preparing upload...";
+        errorMessage = null;
+        StateHasChanged();
+
+        try
+        {
+            // Prepare multipart form data
+            using var content = new MultipartFormDataContent();
+            
+            var fileContent = new StreamContent(selectedFile.OpenReadStream(50 * 1024 * 1024));
+            fileContent.Headers.ContentType = new MediaTypeHeaderValue(selectedFile.ContentType);
+            content.Add(fileContent, "file", selectedFile.Name);
+            
+            if (!string.IsNullOrEmpty(location))
+                content.Add(new StringContent(location), "location");
+            
+            if (incidentTime.HasValue)
+                content.Add(new StringContent(incidentTime.Value.ToString("o")), "incidentTime");
+            
+            if (!string.IsNullOrEmpty(buildingType))
+                content.Add(new StringContent(buildingType), "buildingType");
+
+            await SimulateProgress("Uploading audio file...", 30);
+
+            // Upload to API
+            var response = await Http.PostAsync("/api/audio/upload", content);
+            
+            await SimulateProgress("Processing with ML...", 60);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var result = await response.Content.ReadFromJsonAsync<AudioUploadResponse>();
+                
+                if (result != null)
+                {
+                    mlResult = result.MlResult;
+                    uploadedAudioFileId = result.AudioFileId;
+                    aiConversationId = result.AiConversationId;
+                    
+                    await SimulateProgress("Classification complete!", 80);
+                    
+                    // Load AI analysis if available
+                    if (aiConversationId.HasValue)
+                    {
+                        isLoadingAi = true;
+                        StateHasChanged();
+                        
+                        await LoadAiAnalysis(uploadedAudioFileId.Value);
+                        
+                        isLoadingAi = false;
+                    }
+                    
+                    await SimulateProgress("Complete!", 100);
+                    await Task.Delay(500);
+                    
+                    // Reload upload limit
+                    await LoadUploadLimit();
+                }
+            }
+            else if (response.StatusCode == System.Net.HttpStatusCode.TooManyRequests)
+            {
+                var error = await response.Content.ReadFromJsonAsync<JsonElement>();
+                errorMessage = error.TryGetProperty("message", out var msg) 
+                    ? msg.GetString() 
+                    : "Upload limit exceeded. Please try again later.";
+                
+                await LoadUploadLimit();
+            }
+            else
+            {
+                var error = await response.Content.ReadFromJsonAsync<JsonElement>();
+                errorMessage = error.TryGetProperty("message", out var msg) 
+                    ? msg.GetString() 
+                    : $"Upload failed: {response.StatusCode}";
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error uploading: {ex.Message}");
+            errorMessage = $"Error during upload: {ex.Message}";
+        }
+        finally
+        {
+            isProcessing = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task LoadAiAnalysis(Guid audioFileId)
+    {
+        try
+        {
+            var response = await Http.GetFromJsonAsync<AudioAnalysisResponse>($"/api/audio/{audioFileId}");
+            
+            if (response?.AiResult != null)
+            {
+                aiAnalysis = response.AiResult.Summary;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading AI analysis: {ex.Message}");
+        }
+    }
+
+    private async Task SimulateProgress(string text, int targetProgress)
+    {
+        progressText = text;
+        while (progress < targetProgress)
+        {
+            progress += 5;
+            if (progress > targetProgress) progress = targetProgress;
+            StateHasChanged();
+            await Task.Delay(100);
+        }
+    }
+
+    private void ClearFile()
+    {
+        selectedFile = null;
+        mlResult = null;
+        aiAnalysis = null;
+        uploadedAudioFileId = null;
+        aiConversationId = null;
+        location = null;
+        incidentTime = null;
+        buildingType = null;
+        progress = 0;
+        progressText = "";
+        errorMessage = null;
+    }
+
+    private void AskMoreQuestions()
+    {
+        if (aiConversationId.HasValue)
+        {
+            Navigation.NavigateTo($"/ai-chat?conversationId={aiConversationId}");
+        }
+    }
+
+    private void CreateReportFromAnalysis()
+    {
+        if (uploadedAudioFileId.HasValue)
+        {
+            Navigation.NavigateTo($"/create-report?audioFileId={uploadedAudioFileId}");
+        }
+    }
+
+    private async Task DownloadAudio()
+    {
+        if (uploadedAudioFileId.HasValue)
+        {
+            Navigation.NavigateTo($"/api/audio/{uploadedAudioFileId}/download", forceLoad: true);
+        }
+    }
+
+    private void ViewMyAudioFiles()
+    {
+        Navigation.NavigateTo("/my-audio-files");
+    }
+
+    private string FormatFileSize(long bytes)
+    {
+        string[] sizes = { "B", "KB", "MB", "GB" };
+        double len = bytes;
+        int order = 0;
+        while (len >= 1024 && order < sizes.Length - 1)
+        {
+            order++;
+            len = len / 1024;
+        }
+        return $"{len:0.##} {sizes[order]}";
+    }
+
+    private string GetNoiseLevel(string noiseType) => noiseType.ToLower() switch
+    {
+        "construction" or "machinery" => "high",
+        "music" or "voices" or "barking" => "medium", 
+        _ => "low"
+    };
+
+    private string GetNoiseIcon(string noiseType) => noiseType.ToLower() switch
+    {
+        "construction" => "🚧",
+        "music" => "🎵",
+        "traffic" => "🚗",
+        "barking" => "🐕",
+        "machinery" => "⚙️",
+        "voices" => "🗣️",
+        _ => "🔊"
+    };
+}

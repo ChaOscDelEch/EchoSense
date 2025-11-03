@@ -1,0 +1,352 @@
+@page "/legal-advice"
+@using EchoSense.BlazorApp.Services
+@inject IMLService MLService
+@inject ILanguageService LanguageService
+@implements IDisposable
+
+<div class="row">
+    <div class="col-12">
+        <div class="echosense-card">
+            <div class="echosense-card-header">
+                <h2 class="echosense-card-title">
+                    ⚖️ @LanguageService.GetText("LegalAdvice.Title")
+                </h2>
+            </div>
+            
+            <p class="lead">
+                @LanguageService.GetText("LegalAdvice.Description")
+            </p>
+
+            @if (currentStep < 5)
+            {
+                <div class="row">
+                    <div class="col-lg-8">
+                        <div class="progress-echosense mb-4">
+                            <div class="progress-bar" style="width: @((currentStep / 4.0 * 100))%"></div>
+                        </div>
+                        
+                        @if (currentStep == 1)
+                        {
+                            <div class="echosense-card">
+                                <h4>@LanguageService.GetText("LegalAdvice.Step1.Title")</h4>
+                                <p>@LanguageService.GetText("LegalAdvice.Step1.Question")</p>
+                                <div class="row">
+                                    @foreach (var noiseType in noiseTypes)
+                                    {
+                                        <div class="col-md-6 mb-2">
+                                            <button class="btn @(selectedNoiseType == noiseType.Key ? "btn-echosense-primary" : "btn-outline-secondary") w-100" 
+                                                    @onclick="() => SelectNoiseType(noiseType.Key)">
+                                                @noiseType.Value @noiseType.Key
+                                            </button>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        }
+                        else if (currentStep == 2)
+                        {
+                            <div class="echosense-card">
+                                <h4>@LanguageService.GetText("LegalAdvice.Step2.Title")</h4>
+                                <p>@LanguageService.GetText("LegalAdvice.Step2.Question")</p>
+                                <div class="mb-3">
+                                    <label class="form-label">@LanguageService.GetText("LegalAdvice.Step2.Time"):</label>
+                                    <input type="time" class="form-control form-control-echosense" @bind="selectedTime" />
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">@LanguageService.GetText("LegalAdvice.Step2.Duration"):</label>
+                                    <input type="number" class="form-control form-control-echosense" @bind="duration" min="1" max="1440" />
+                                </div>
+                            </div>
+                        }
+                        else if (currentStep == 3)
+                        {
+                            <div class="echosense-card">
+                                <h4>@LanguageService.GetText("LegalAdvice.Step3.Title")</h4>
+                                <p>@LanguageService.GetText("LegalAdvice.Step3.Question")</p>
+                                <div class="row">
+                                    @foreach (var locType in locationTypes)
+                                    {
+                                        <div class="col-md-6 mb-2">
+                                            <button class="btn @(selectedLocationType == locType ? "btn-echosense-primary" : "btn-outline-secondary") w-100" 
+                                                    @onclick="() => selectedLocationType = locType">
+                                                @locType
+                                            </button>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        }
+                        else if (currentStep == 4)
+                        {
+                            <div class="echosense-card">
+                                <h4>@LanguageService.GetText("LegalAdvice.Step4.Title")</h4>
+                                <p>@LanguageService.GetText("LegalAdvice.Step4.Question")</p>
+                                <div class="mb-3">
+                                    <label class="form-label">@LanguageService.GetText("LegalAdvice.Step4.PreviousComplaints"):</label>
+                                    <select class="form-select form-control-echosense" @bind="previousComplaints">
+                                        <option value="0">@LanguageService.GetText("LegalAdvice.Step4.None")</option>
+                                        <option value="1">@LanguageService.GetText("LegalAdvice.Step4.One")</option>
+                                        <option value="2">@LanguageService.GetText("LegalAdvice.Step4.Two")</option>
+                                        <option value="3">@LanguageService.GetText("LegalAdvice.Step4.Three")</option>
+                                        <option value="4">@LanguageService.GetText("LegalAdvice.Step4.FourPlus")</option>
+                                    </select>
+                                </div>
+                            </div>
+                        }
+
+                        <div class="d-flex justify-content-between mt-4">
+                            @if (currentStep > 1)
+                            {
+                                <button class="btn btn-echosense-secondary" @onclick="PreviousStep">
+                                    ← @LanguageService.GetText("LegalAdvice.Navigation.Back")
+                                </button>
+                            }
+                            else
+                            {
+                                <div></div>
+                            }
+                            
+                            @if (CanProceed())
+                            {
+                                <button class="btn btn-echosense-primary" @onclick="NextStep">
+                                    @(currentStep == 4 ? LanguageService.GetText("LegalAdvice.Navigation.GetAdvice") : LanguageService.GetText("LegalAdvice.Navigation.Next") + " →")
+                                </button>
+                            }
+                        </div>
+                    </div>
+                    
+                    <div class="col-lg-4">
+                        <div class="echosense-card">
+                            <h5>📋 @LanguageService.GetText("LegalAdvice.Summary.Title")</h5>
+                            <ul class="list-unstyled">
+                                @if (!string.IsNullOrEmpty(selectedNoiseType))
+                                {
+                                    <li><strong>@LanguageService.GetText("LegalAdvice.Summary.NoiseType"):</strong> @selectedNoiseType</li>
+                                }
+                                @if (selectedTime.HasValue)
+                                {
+                                    <li><strong>@LanguageService.GetText("LegalAdvice.Summary.Time"):</strong> @selectedTime.Value.ToString("HH:mm")</li>
+                                }
+                                @if (duration > 0)
+                                {
+                                    <li><strong>@LanguageService.GetText("LegalAdvice.Summary.Duration"):</strong> @duration @LanguageService.GetText("LegalAdvice.Summary.Minutes")</li>
+                                }
+                                @if (!string.IsNullOrEmpty(selectedLocationType))
+                                {
+                                    <li><strong>@LanguageService.GetText("LegalAdvice.Summary.BuildingType"):</strong> @selectedLocationType</li>
+                                }
+                                @if (previousComplaints >= 0)
+                                {
+                                    <li><strong>@LanguageService.GetText("LegalAdvice.Summary.Complaints"):</strong> @previousComplaints</li>
+                                }
+                            </ul>
+                        </div>
+
+                        <div class="legal-advice-section">
+                            <h6>💡 @LanguageService.GetText("LegalAdvice.Tip.Title")</h6>
+                            <p class="small">
+                                @LanguageService.GetText("LegalAdvice.Tip.Description")
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            }
+            else if (legalAdvice != null)
+            {
+                <!-- Legal Advice Results -->
+                <div class="row">
+                    <div class="col-12">
+                        <div class="alert alert-success">
+                            <h4>✅ @LanguageService.GetText("LegalAdvice.Results.Title")</h4>
+                            <p>@LanguageService.GetText("LegalAdvice.Results.Description")</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-lg-8">
+                        <div class="legal-advice-section">
+                            <h4>📋 @LanguageService.GetText("LegalAdvice.Results.Assessment")</h4>
+                            <p>@legalAdvice.Advice</p>
+                        </div>
+
+                        <div class="legal-advice-section">
+                            <h4>📖 @LanguageService.GetText("LegalAdvice.Results.LegalBasis")</h4>
+                            <p>@legalAdvice.LegalBasis</p>
+                        </div>
+
+                        <div class="legal-advice-section @(legalAdvice.UrgencyLevel == "High" ? "legal-advice-urgent" : "")">
+                            <h4>🚀 @LanguageService.GetText("LegalAdvice.Results.RecommendedSteps")</h4>
+                            <p>@legalAdvice.NextSteps</p>
+                        </div>
+
+                        <div class="legal-advice-section">
+                            <h4>⚖️ @LanguageService.GetText("LegalAdvice.Results.TenantRights")</h4>
+                            <p>@legalAdvice.TenantRights</p>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-4">
+                        <div class="echosense-card">
+                            <h5>📊 @LanguageService.GetText("LegalAdvice.Results.CaseEvaluation")</h5>
+                            <div class="mb-3">
+                                <strong>@LanguageService.GetText("LegalAdvice.Results.Urgency"):</strong>
+                                <span class="status-badge status-@legalAdvice.UrgencyLevel.ToLower()">
+                                    @GetUrgencyText(legalAdvice.UrgencyLevel)
+                                </span>
+                            </div>
+                            <div class="mb-3">
+                                <strong>@LanguageService.GetText("LegalAdvice.Results.SuccessChances"):</strong><br>
+                                @legalAdvice.EstimatedCaseStrength
+                            </div>
+                        </div>
+
+                        <div class="echosense-card">
+                            <h5>📄 @LanguageService.GetText("LegalAdvice.Results.NextStepsTitle")</h5>
+                            <div class="d-grid gap-2">
+                                <button class="btn btn-echosense-primary">
+                                    📋 @LanguageService.GetText("LegalAdvice.Results.CreatePDF")
+                                </button>
+                                <button class="btn btn-echosense-secondary">
+                                    📧 @LanguageService.GetText("LegalAdvice.Results.SendEmail")
+                                </button>
+                                <button class="btn btn-outline-primary">
+                                    🔄 @LanguageService.GetText("LegalAdvice.Results.StartNew")
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+            else if (isProcessing)
+            {
+                <div class="text-center p-5">
+                    <div class="loading-pulse fs-1 mb-3">⚖️</div>
+                    <h4>@LanguageService.GetText("LegalAdvice.Processing.Title")</h4>
+                    <p class="text-muted">@LanguageService.GetText("LegalAdvice.Processing.Description")</p>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private int currentStep = 1;
+    private bool isProcessing = false;
+    
+    // User input
+    private string selectedNoiseType = "";
+    private TimeOnly? selectedTime;
+    private int duration = 0;
+    private string selectedLocationType = "";
+    private int previousComplaints = -1;
+    
+    // Legal advice result
+    private LegalAdviceResult? legalAdvice;
+
+    private readonly Dictionary<string, string> noiseTypes = new()
+    {
+        { "Baustelle", "🚧" },
+        { "Musik", "🎵" },
+        { "Verkehr", "🚗" },
+        { "Hundegebell", "🐕" },
+        { "Maschinen", "⚙️" },
+        { "Stimmen", "🗣️" }
+    };
+
+    private readonly string[] locationTypes = 
+    {
+        "Mehrfamilienhaus", "Einfamilienhaus", "Wohnung", "Reihenhaus"
+    };
+
+    private void SelectNoiseType(string noiseType)
+    {
+        selectedNoiseType = noiseType;
+    }
+
+    private bool CanProceed() => currentStep switch
+    {
+        1 => !string.IsNullOrEmpty(selectedNoiseType),
+        2 => selectedTime.HasValue && duration > 0,
+        3 => !string.IsNullOrEmpty(selectedLocationType),
+        4 => previousComplaints >= 0,
+        _ => false
+    };
+
+    private async Task NextStep()
+    {
+        if (currentStep == 4)
+        {
+            await GetLegalAdvice();
+        }
+        else
+        {
+            currentStep++;
+        }
+    }
+
+    private void PreviousStep()
+    {
+        if (currentStep > 1)
+        {
+            currentStep--;
+        }
+    }
+
+    private async Task GetLegalAdvice()
+    {
+        isProcessing = true;
+        currentStep = 5;
+        StateHasChanged();
+
+        try
+        {
+            var request = new LegalAdviceRequest
+            {
+                NoiseType = selectedNoiseType.ToLower(),
+                TimeOfDay = selectedTime?.ToString("HH:mm") ?? "",
+                DurationMinutes = duration,
+                LocationType = selectedLocationType.ToLower(),
+                PreviousComplaints = previousComplaints
+            };
+
+            legalAdvice = await MLService.GetLegalAdviceAsync(request);
+        }
+        catch (Exception ex)
+        {
+            // Handle error - could show a user-friendly message
+            Console.WriteLine($"Error getting legal advice: {ex.Message}");
+        }
+        finally
+        {
+            isProcessing = false;
+            StateHasChanged();
+        }
+    }
+
+    private string GetUrgencyText(string urgency) => urgency.ToLower() switch
+    {
+        "high" => LanguageService.GetText("High"),
+        "medium" => LanguageService.GetText("Medium"), 
+        "low" => LanguageService.GetText("Low"),
+        _ => urgency
+    };
+
+    protected override void OnInitialized()
+    {
+        LanguageService.OnLanguageChanged += HandleLanguageChanged;
+    }
+
+    public void Dispose()
+    {
+        if (LanguageService != null)
+        {
+            LanguageService.OnLanguageChanged -= HandleLanguageChanged;
+        }
+    }
+
+    private void HandleLanguageChanged()
+    {
+        InvokeAsync(StateHasChanged);
+    }
+}

@@ -1,0 +1,127 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using EchoSense.Shared.Data;
+using EchoSense.Api.Services;
+using System.Text;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Add services to the container.
+builder.Services.AddControllers();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(c =>
+{
+    c.SwaggerDoc("v1", new() { Title = "EchoSense API", Version = "v1" });
+    c.AddSecurityDefinition("Bearer", new()
+    {
+        Description = "JWT Authorization header using the Bearer scheme",
+        Name = "Authorization",
+        In = Microsoft.OpenApi.Models.ParameterLocation.Header,
+        Type = Microsoft.OpenApi.Models.SecuritySchemeType.ApiKey,
+        Scheme = "Bearer"
+    });
+    c.AddSecurityRequirement(new()
+    {
+        {
+            new()
+            {
+                Reference = new() { Type = Microsoft.OpenApi.Models.ReferenceType.SecurityScheme, Id = "Bearer" }
+            },
+            Array.Empty<string>()
+        }
+    });
+});
+
+// Database - SQLite for persistent storage, InMemory for testing
+var useInMemoryDb = builder.Configuration.GetValue<bool>("UseInMemoryDatabase", false);
+
+if (useInMemoryDb)
+{
+    builder.Services.AddDbContext<EchoSenseDbContext>(options =>
+        options.UseInMemoryDatabase("EchoSenseDemo"));
+}
+else
+{
+    var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ??
+        "Data Source=echosense.db";
+    builder.Services.AddDbContext<EchoSenseDbContext>(options =>
+        options.UseSqlite(connectionString, 
+            b => b.MigrationsAssembly("EchoSense.Api")));
+}
+
+// Authentication & JWT
+var jwtSecret = builder.Configuration["JWT:Secret"] ?? "your-super-secret-jwt-key-that-is-at-least-32-characters-long";
+var key = Encoding.ASCII.GetBytes(jwtSecret);
+
+builder.Services.AddAuthentication(x =>
+{
+    x.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+    x.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+})
+.AddJwtBearer(x =>
+{
+    x.RequireHttpsMetadata = false; // Set to true in production
+    x.SaveToken = true;
+    x.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuerSigningKey = true,
+        IssuerSigningKey = new SymmetricSecurityKey(key),
+        ValidateIssuer = false,
+        ValidateAudience = false,
+        ClockSkew = TimeSpan.Zero
+    };
+});
+
+// Custom services
+builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IReportService, ReportService>();
+builder.Services.AddScoped<IFileService, FileService>();
+builder.Services.AddScoped<IAuditService, AuditService>();
+builder.Services.AddScoped<IClassificationService, ClassificationService>();
+builder.Services.AddScoped<IPdfService, PdfService>();
+builder.Services.AddScoped<IAiService, AiService>();
+builder.Services.AddScoped<IAudioAnalysisService, AudioAnalysisService>();
+
+// CORS
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowAll", policy =>
+    {
+        policy.AllowAnyOrigin()
+              .AllowAnyMethod()
+              .AllowAnyHeader();
+    });
+});
+
+// HTTP Client for ML service
+builder.Services.AddHttpClient();
+builder.Services.AddHttpClient("MLService", client =>
+{
+    client.BaseAddress = new Uri(builder.Configuration["MLService:BaseUrl"] ?? "http://localhost:8000");
+    client.Timeout = TimeSpan.FromMinutes(2);
+});
+
+var app = builder.Build();
+
+// Configure the HTTP request pipeline.
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+
+app.UseHttpsRedirection();
+app.UseCors("AllowAll");
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapControllers();
+
+// Ensure database is created and migrations are applied
+using (var scope = app.Services.CreateScope())
+{
+    var context = scope.ServiceProvider.GetRequiredService<EchoSenseDbContext>();
+    context.Database.Migrate();
+}
+
+app.Run();

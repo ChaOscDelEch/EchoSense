@@ -1,0 +1,10 @@
+# Minimal requirements for Demo Mode (no TensorFlow)
+# Use this for Python 3.13 compatibility
+
+fastapi>=0.104.1
+uvicorn[standard]>=0.24.0
+python-multipart>=0.0.20
+numpy>=1.24.3
+librosa>=0.10.1
+pydantic>=2.5.0
+soundfile>=0.12.1

@@ -1,0 +1,87 @@
+﻿@using EchoSense.BlazorApp.Services
+@inject ILanguageService LanguageService
+@inherits LayoutComponentBase
+@implements IDisposable
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@(LanguageService.IsGerman ? "EchoSense - Lärmbeschwerde für deutsche Mieter" : "EchoSense - Noise Complaints for German Tenants")</title>
+    <base href="/" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="css/echosense-theme.css" rel="stylesheet" />
+    <link rel="icon" type="image/png" href="favicon.png" />
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg echosense-nav">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <div class="echosense-logo">🔊</div>
+                EchoSense
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse justify-content-between" id="navbarNav">
+                <NavMenu />
+            </div>
+        </div>
+    </nav>
+
+    <!-- German Flag Accent -->
+    <div class="german-flag-accent"></div>
+
+    <!-- Main Content -->
+    <main class="echosense-main">
+        <div class="container">
+            @Body
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="echosense-footer">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-8">
+                    <h5 class="text-white mb-3">@LanguageService.GetText("FooterTitle")</h5>
+                    <p class="mb-2">@LanguageService.GetText("FooterDescription")</p>
+                </div>
+                <div class="col-md-4">
+                    <h6 class="text-white">@LanguageService.GetText("LegalNotice")</h6>
+                    <p class="small">@LanguageService.GetText("LegalDisclaimer")</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>
+
+<div id="blazor-error-ui" data-nosnippet>
+    An unhandled error has occurred.
+    <a href="." class="reload">Reload</a>
+    <span class="dismiss">🗙</span>
+</div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        LanguageService.OnLanguageChanged += StateHasChanged;
+    }
+    
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await LanguageService.GetLanguageAsync();
+            StateHasChanged();
+        }
+    }
+
+    public void Dispose()
+    {
+        LanguageService.OnLanguageChanged -= StateHasChanged;
+    }
+}
