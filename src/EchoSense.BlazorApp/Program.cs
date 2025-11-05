@@ -21,6 +21,12 @@ builder.Services.Configure<Microsoft.AspNetCore.Components.Server.CircuitOptions
 builder.Services.AddHttpClient<IApiService, ApiService>();
 builder.Services.AddHttpClient<IMLService, MLService>();
 
+// Add default HttpClient with API base address (for pages that inject HttpClient directly)
+builder.Services.AddHttpClient("", client =>
+{
+    client.BaseAddress = new Uri("http://localhost:5000");
+});
+
 // Add custom services
 builder.Services.AddScoped<IApiService, ApiService>();
 builder.Services.AddScoped<IMLService, MLService>();

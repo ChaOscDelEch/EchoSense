@@ -1,0 +1,108 @@
+
+
+<style>
+    /* Legal advice formatting styles - for better readability */
+    .legal-content-formatted {
+        line-height: 1.8;
+        font-size: 1rem;
+    }
+
+    .legal-content-formatted p {
+        margin-bottom: 1rem;
+        padding: 0.5rem 0;
+    }
+
+    .legal-section-header {
+        font-weight: 700;
+        color: #2c3e50;
+        font-size: 1.2rem;
+        margin-top: 2rem !important;
+        margin-bottom: 1rem !important;
+        padding: 0.75rem;
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        border-left: 4px solid #2c3e50;
+        border-radius: 4px;
+    }
+
+    .legal-warning {
+        background-color: #fff3cd;
+        border-left: 4px solid #ffc107;
+        padding: 1rem;
+        margin: 1rem 0;
+        border-radius: 4px;
+        font-weight: 500;
+    }
+
+    .legal-info {
+        background-color: #e7f3ff;
+        border-left: 4px solid #0d6efd;
+        padding: 1rem;
+        margin: 1rem 0;
+        border-radius: 4px;
+    }
+
+    .legal-success {
+        background-color: #d1f2eb;
+        border-left: 4px solid #0dcaf0;
+        padding: 0.75rem;
+        margin: 0.5rem 0;
+    }
+
+    .legal-list {
+        margin: 1rem 0;
+        padding-left: 2rem;
+        line-height: 2;
+    }
+
+    .legal-list li {
+        margin-bottom: 0.75rem;
+        padding-left: 0.5rem;
+    }
+
+    .legal-divider {
+        border-top: 2px dashed #dee2e6;
+        margin: 2rem 0;
+        position: relative;
+    }
+
+    .legal-divider::before {
+        content: "⚖️";
+        position: absolute;
+        top: -15px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: white;
+        padding: 0 1rem;
+        font-size: 1.5rem;
+    }
+
+    .legal-advice-section {
+        background: white;
+        border-radius: 8px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .legal-advice-section:hover {
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+    }
+
+    .legal-advice-section h4 {
+        color: #2c3e50;
+        margin-bottom: 1.5rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 3px solid #0d6efd;
+        font-weight: 700;
+    }
+
+    .legal-advice-urgent {
+        border: 2px solid #dc3545;
+        background: linear-gradient(135deg, #fff 0%, #ffe6e6 100%);
+    }
+
+    .legal-advice-urgent h4 {
+        color: #dc3545;
+        border-bottom-color: #dc3545;
+    }
+</style>

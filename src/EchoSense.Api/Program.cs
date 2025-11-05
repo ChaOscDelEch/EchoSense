@@ -4,8 +4,16 @@ using Microsoft.IdentityModel.Tokens;
 using EchoSense.Shared.Data;
 using EchoSense.Api.Services;
 using System.Text;
+using FFMpegCore;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Configure FFMpeg (will use system FFmpeg or download if needed)
+GlobalFFOptions.Configure(options =>
+{
+    // FFMpegCore will look for ffmpeg in PATH or use bundled binaries
+    options.BinaryFolder = Path.Combine(AppContext.BaseDirectory, "ffmpeg");
+});
 
 // Add services to the container.
 builder.Services.AddControllers();
@@ -46,7 +54,7 @@ else
     var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ??
         "Data Source=echosense.db";
     builder.Services.AddDbContext<EchoSenseDbContext>(options =>
-        options.UseSqlite(connectionString, 
+        options.UseSqlite(connectionString,
             b => b.MigrationsAssembly("EchoSense.Api")));
 }
 
@@ -82,6 +90,7 @@ builder.Services.AddScoped<IClassificationService, ClassificationService>();
 builder.Services.AddScoped<IPdfService, PdfService>();
 builder.Services.AddScoped<IAiService, AiService>();
 builder.Services.AddScoped<IAudioAnalysisService, AudioAnalysisService>();
+builder.Services.AddScoped<IAudioConversionService, AudioConversionService>();
 
 // CORS
 builder.Services.AddCors(options =>
@@ -111,7 +120,8 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UseHttpsRedirection();
+// Commented out for local development (HTTP only)
+// app.UseHttpsRedirection();
 app.UseCors("AllowAll");
 app.UseAuthentication();
 app.UseAuthorization();

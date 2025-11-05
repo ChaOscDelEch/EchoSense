@@ -20,6 +20,14 @@ uploads/
 audio_files/
 temp_uploads/
 
+# ===== FFMPEG BINARIES =====
+# FFmpeg executables (too large for GitHub, download via script)
+**/ffmpeg/ffmpeg.exe
+**/ffmpeg/ffprobe.exe
+**/ffmpeg/ffplay.exe
+**/ffmpeg/*.exe
+src/EchoSense.Api/ffmpeg/
+
 # ===== .NET =====
 ## Build results
 [Dd]ebug/

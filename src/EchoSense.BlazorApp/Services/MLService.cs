@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace EchoSense.BlazorApp.Services;
 
@@ -31,13 +32,13 @@ public class MLService : IMLService
             content.Add(streamContent, "file", fileName);
 
             var response = await _httpClient.PostAsync("/classify-audio", content);
-            
+
             if (response.IsSuccessStatusCode)
             {
                 var result = await response.Content.ReadFromJsonAsync<AudioClassificationResult>();
                 return result;
             }
-            
+
             return null;
         }
         catch (Exception ex)
@@ -52,12 +53,12 @@ public class MLService : IMLService
         try
         {
             var response = await _httpClient.PostAsJsonAsync("/legal-advice", request);
-            
+
             if (response.IsSuccessStatusCode)
             {
                 return await response.Content.ReadFromJsonAsync<LegalAdviceResult>();
             }
-            
+
             return null;
         }
         catch (Exception ex)
@@ -94,19 +95,39 @@ public class AudioClassificationResult
 
 public class LegalAdviceRequest
 {
+    [JsonPropertyName("noise_type")]
     public string NoiseType { get; set; } = string.Empty;
+
+    [JsonPropertyName("time_of_day")]
     public string TimeOfDay { get; set; } = string.Empty;
+
+    [JsonPropertyName("duration_minutes")]
     public int DurationMinutes { get; set; }
+
+    [JsonPropertyName("location_type")]
     public string LocationType { get; set; } = "residential";
+
+    [JsonPropertyName("previous_complaints")]
     public int PreviousComplaints { get; set; } = 0;
 }
 
 public class LegalAdviceResult
 {
+    [JsonPropertyName("advice")]
     public string Advice { get; set; } = string.Empty;
+
+    [JsonPropertyName("legal_basis")]
     public string LegalBasis { get; set; } = string.Empty;
+
+    [JsonPropertyName("next_steps")]
     public string NextSteps { get; set; } = string.Empty;
+
+    [JsonPropertyName("urgency_level")]
     public string UrgencyLevel { get; set; } = string.Empty;
+
+    [JsonPropertyName("tenant_rights")]
     public string TenantRights { get; set; } = string.Empty;
+
+    [JsonPropertyName("estimated_case_strength")]
     public string EstimatedCaseStrength { get; set; } = string.Empty;
 }

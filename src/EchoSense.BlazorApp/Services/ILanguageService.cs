@@ -18,11 +18,11 @@ public class LanguageService : ILanguageService
     private readonly ILocalStorageService _localStorage;
     private string _currentLanguage = "de";
     private const string LanguageStorageKey = "selectedLanguage";
-    
+
     public string CurrentLanguage => _currentLanguage;
     public bool IsGerman => _currentLanguage == "de";
     public bool IsEnglish => _currentLanguage == "en";
-    
+
     public event Action? OnLanguageChanged;
 
     // Translation dictionary
@@ -39,7 +39,7 @@ public class LanguageService : ILanguageService
             ["Profile"] = "Profil",
             ["Settings"] = "Einstellungen",
             ["Logout"] = "Abmelden",
-            
+
             // Dashboard
             ["Dashboard.Welcome"] = "Willkommen bei EchoSense",
             ["Dashboard.Title"] = "EchoSense Dashboard",
@@ -86,13 +86,13 @@ public class LanguageService : ILanguageService
             ["NoonRest"] = "Mittagsruhe: 13:00 - 15:00 Uhr (regional)",
             ["SundayRest"] = "Sonn- und Feiertage: Ganztägige Ruhe",
             ["UsefulLinks"] = "Nützliche Links",
-            
+
             // Service Status
             ["ServiceReady"] = "Bereit für Benutzeranmeldung",
-            ["ServiceUnavailable"] = "Dienst nicht verfügbar", 
+            ["ServiceUnavailable"] = "Dienst nicht verfügbar",
             ["AudioAnalysisAvailable"] = "Audio-Analyse verfügbar",
             ["DemoModeActive"] = "Demo-Modus aktiv",
-            
+
             // Upload Audio Page
             ["UploadAudio.Title"] = "Audio-Datei hochladen",
             ["UploadAudio.Description"] = "Laden Sie eine Audio-Aufnahme Ihrer Lärmbeschwerde hoch. Unsere KI analysiert automatisch den Lärmtyp und schätzt die Lautstärke.",
@@ -127,7 +127,7 @@ public class LanguageService : ILanguageService
             ["UploadAudio.Traffic"] = "Verkehr",
             ["UploadAudio.DogBarking"] = "Hundegebell",
             ["UploadAudio.Machinery"] = "Maschinen",
-            
+
             // Dashboard Status Cards
             ["Dashboard.RecentReports"] = "Aktuelle Beschwerden",
             ["Dashboard.ViewAll"] = "Alle anzeigen",
@@ -150,7 +150,7 @@ public class LanguageService : ILanguageService
             ["Dashboard.EnvironmentalAgency"] = "Umweltbundesamt - Lärm",
             ["Dashboard.ConsumerCenter"] = "Verbraucherzentrale",
             ["Dashboard.AIConsultation"] = "EchoSense KI-Beratung",
-            
+
             // Status translations
             ["Status.Pending"] = "Ausstehend",
             ["Status.Processing"] = "In Bearbeitung",
@@ -158,12 +158,12 @@ public class LanguageService : ILanguageService
             ["Status.Reviewed"] = "Überprüft",
             ["Status.Archived"] = "Archiviert",
             ["Status.Rejected"] = "Abgelehnt",
-            
+
             // Priority Levels
             ["High"] = "Hoch",
             ["Medium"] = "Mittel",
             ["Low"] = "Niedrig",
-            
+
             // Legal Advice Page
             ["LegalAdvice.Title"] = "Rechtsberatung - Deutsches Mietrecht",
             ["LegalAdvice.Description"] = "Erhalten Sie personalisierte Rechtsberatung basierend auf deutschem Mietrecht. Beantworten Sie einige Fragen zu Ihrer Lärmbeschwerde.",
@@ -194,7 +194,7 @@ public class LanguageService : ILanguageService
             ["LegalAdvice.NextSteps"] = "Nächste Schritte",
             ["LegalAdvice.Creating"] = "Rechtsberatung wird erstellt...",
             ["LegalAdvice.CreatingDescription"] = "Unsere KI analysiert Ihren Fall basierend auf deutschem Mietrecht.",
-            
+
             // Legal Advice Steps
             ["LegalAdvice.Step1.Title"] = "1. Art des Lärms",
             ["LegalAdvice.Step1.Question"] = "Welche Art von Lärm belästigt Sie?",
@@ -212,12 +212,12 @@ public class LanguageService : ILanguageService
             ["LegalAdvice.Step4.Two"] = "2 Beschwerden",
             ["LegalAdvice.Step4.Three"] = "3 Beschwerden",
             ["LegalAdvice.Step4.FourPlus"] = "4+ Beschwerden",
-            
+
             // Legal Advice Navigation
             ["LegalAdvice.Navigation.Back"] = "Zurück",
             ["LegalAdvice.Navigation.Next"] = "Weiter",
             ["LegalAdvice.Navigation.GetAdvice"] = "Beratung erhalten",
-            
+
             // Legal Advice Summary
             ["LegalAdvice.Summary.Title"] = "Ihre Angaben",
             ["LegalAdvice.Summary.NoiseType"] = "Lärmtyp",
@@ -226,11 +226,11 @@ public class LanguageService : ILanguageService
             ["LegalAdvice.Summary.Minutes"] = "Min.",
             ["LegalAdvice.Summary.BuildingType"] = "Gebäudetyp",
             ["LegalAdvice.Summary.Complaints"] = "Beschwerden",
-            
+
             // Legal Advice Tip
             ["LegalAdvice.Tip.Title"] = "Tipp",
             ["LegalAdvice.Tip.Description"] = "Je detaillierter Ihre Angaben, desto präziser kann unsere KI-Rechtsberatung werden.",
-            
+
             // Legal Advice Results
             ["LegalAdvice.Results.Title"] = "Rechtsberatung erhalten!",
             ["LegalAdvice.Results.Description"] = "Basierend auf Ihren Angaben und deutschem Mietrecht haben wir eine personalisierte Beratung für Sie erstellt.",
@@ -245,11 +245,25 @@ public class LanguageService : ILanguageService
             ["LegalAdvice.Results.CreatePDF"] = "PDF-Bericht erstellen",
             ["LegalAdvice.Results.SendEmail"] = "Per E-Mail senden",
             ["LegalAdvice.Results.StartNew"] = "Neue Beratung starten",
-            
+
             // Legal Advice Processing
             ["LegalAdvice.Processing.Title"] = "Rechtsberatung wird erstellt...",
             ["LegalAdvice.Processing.Description"] = "Unsere KI analysiert Ihren Fall basierend auf deutschem Mietrecht.",
-            
+
+            // Noise Types (for Legal Advice buttons)
+            ["NoiseType.Construction"] = "Baustelle",
+            ["NoiseType.Music"] = "Musik",
+            ["NoiseType.Traffic"] = "Verkehr",
+            ["NoiseType.DogBarking"] = "Hundegebell",
+            ["NoiseType.Machinery"] = "Maschinen",
+            ["NoiseType.Voices"] = "Stimmen",
+
+            // Building Types (for Legal Advice buttons)
+            ["BuildingType.ApartmentBuilding"] = "Mehrfamilienhaus",
+            ["BuildingType.SingleFamily"] = "Einfamilienhaus",
+            ["BuildingType.Apartment"] = "Wohnung",
+            ["BuildingType.Townhouse"] = "Reihenhaus",
+
             // MyReports Page
             ["MyReports.Title"] = "Meine Lärmberichte",
             ["MyReports.Description"] = "Verwalten Sie Ihre eingereichten Lärmberichte und verfolgen Sie deren Status.",
@@ -289,7 +303,7 @@ public class LanguageService : ILanguageService
             ["MyReports.ViewDetails"] = "Details ansehen",
             ["MyReports.DownloadPDF"] = "PDF herunterladen",
             ["MyReports.Classification"] = "Klassifizierung",
-            
+
             // Error messages
             ["Error.InvalidFile"] = "Ungültiges Dateiformat oder Datei zu groß. Bitte wählen Sie eine gültige Audio-Datei unter 50MB aus.",
             ["Error.AnalysisError"] = "Fehler bei der Analyse:",
@@ -297,7 +311,7 @@ public class LanguageService : ILanguageService
             ["Upload.Processing.Processing"] = "Datei wird verarbeitet...",
             ["Upload.Processing.Analyzing"] = "KI-Analyse läuft...",
             ["Upload.Processing.Complete"] = "Analyse abgeschlossen!",
-            
+
             // Register Page
             ["Register.Title"] = "Registrierung",
             ["Register.Description"] = "Erstellen Sie Ihr EchoSense-Konto",
@@ -324,7 +338,7 @@ public class LanguageService : ILanguageService
             ["Register.FirstNamePlaceholder"] = "Max",
             ["Register.LastNamePlaceholder"] = "Mustermann",
             ["Register.EmailPlaceholder"] = "max.mustermann@example.com",
-            
+
             // Register Validation Messages
             ["Register.Error.FirstNameRequired"] = "Bitte geben Sie Ihren Vornamen ein.",
             ["Register.Error.LastNameRequired"] = "Bitte geben Sie Ihren Nachnamen ein.",
@@ -341,7 +355,7 @@ public class LanguageService : ILanguageService
             ["Register.Success"] = "Registrierung erfolgreich! Sie werden zur Anmeldung weitergeleitet...",
             ["TermsOfService"] = "Nutzungsbedingungen",
             ["PrivacyPolicy"] = "Datenschutzerklärung",
-            
+
             // Footer
             ["FooterTitle"] = "EchoSense - Für Ihre Rechte als Mieter",
             ["FooterDescription"] = "KI-gestützte Lärmbeschwerde-App für deutsche Mieter. Dokumentieren Sie Lärmbelästigungen professionell und erhalten Sie rechtliche Beratung basierend auf deutschem Mietrecht.",
@@ -359,7 +373,7 @@ public class LanguageService : ILanguageService
             ["Profile"] = "Profile",
             ["Settings"] = "Settings",
             ["Logout"] = "Logout",
-            
+
             // Dashboard
             ["Dashboard.Welcome"] = "Welcome to EchoSense",
             ["Dashboard.Title"] = "EchoSense Dashboard",
@@ -406,13 +420,13 @@ public class LanguageService : ILanguageService
             ["NoonRest"] = "Noon rest: 1:00 PM - 3:00 PM (regional)",
             ["SundayRest"] = "Sundays and holidays: All-day rest",
             ["UsefulLinks"] = "Useful Links",
-            
+
             // Service Status
             ["ServiceReady"] = "Ready for user login",
             ["ServiceUnavailable"] = "Service unavailable",
             ["AudioAnalysisAvailable"] = "Audio analysis available",
             ["DemoModeActive"] = "Demo mode active",
-            
+
             // Upload Audio Page
             ["UploadAudio.Title"] = "Upload Audio File",
             ["UploadAudio.Description"] = "Upload an audio recording of your noise complaint. Our AI automatically analyzes the noise type and estimates the volume.",
@@ -447,7 +461,7 @@ public class LanguageService : ILanguageService
             ["UploadAudio.Traffic"] = "Traffic",
             ["UploadAudio.DogBarking"] = "Dog barking",
             ["UploadAudio.Machinery"] = "Machinery",
-            
+
             // Dashboard Status Cards
             ["Dashboard.RecentReports"] = "Recent complaints",
             ["Dashboard.ViewAll"] = "View all",
@@ -470,7 +484,7 @@ public class LanguageService : ILanguageService
             ["Dashboard.EnvironmentalAgency"] = "Environmental Agency - Noise",
             ["Dashboard.ConsumerCenter"] = "Consumer Center",
             ["Dashboard.AIConsultation"] = "EchoSense AI Consultation",
-            
+
             // Status translations
             ["Status.Pending"] = "Pending",
             ["Status.Processing"] = "Processing",
@@ -478,12 +492,12 @@ public class LanguageService : ILanguageService
             ["Status.Reviewed"] = "Reviewed",
             ["Status.Archived"] = "Archived",
             ["Status.Rejected"] = "Rejected",
-            
+
             // Priority Levels
             ["High"] = "High",
             ["Medium"] = "Medium",
             ["Low"] = "Low",
-            
+
             // Legal Advice Page
             ["LegalAdvice.Title"] = "Legal Advice - German Rental Law",
             ["LegalAdvice.Description"] = "Get personalized legal advice based on German rental law. Answer some questions about your noise complaint.",
@@ -514,7 +528,7 @@ public class LanguageService : ILanguageService
             ["LegalAdvice.NextSteps"] = "Next steps",
             ["LegalAdvice.Creating"] = "Creating legal advice...",
             ["LegalAdvice.CreatingDescription"] = "Our AI is analyzing your case based on German rental law.",
-            
+
             // Legal Advice Steps
             ["LegalAdvice.Step1.Title"] = "1. Type of noise",
             ["LegalAdvice.Step1.Question"] = "What type of noise is bothering you?",
@@ -532,12 +546,12 @@ public class LanguageService : ILanguageService
             ["LegalAdvice.Step4.Two"] = "2 complaints",
             ["LegalAdvice.Step4.Three"] = "3 complaints",
             ["LegalAdvice.Step4.FourPlus"] = "4+ complaints",
-            
+
             // Legal Advice Navigation
             ["LegalAdvice.Navigation.Back"] = "Back",
             ["LegalAdvice.Navigation.Next"] = "Next",
             ["LegalAdvice.Navigation.GetAdvice"] = "Get advice",
-            
+
             // Legal Advice Summary
             ["LegalAdvice.Summary.Title"] = "Your information",
             ["LegalAdvice.Summary.NoiseType"] = "Noise type",
@@ -546,11 +560,11 @@ public class LanguageService : ILanguageService
             ["LegalAdvice.Summary.Minutes"] = "min.",
             ["LegalAdvice.Summary.BuildingType"] = "Building type",
             ["LegalAdvice.Summary.Complaints"] = "Complaints",
-            
+
             // Legal Advice Tip
             ["LegalAdvice.Tip.Title"] = "Tip",
             ["LegalAdvice.Tip.Description"] = "The more detailed your information, the more precise our AI legal advice can be.",
-            
+
             // Legal Advice Results
             ["LegalAdvice.Results.Title"] = "Legal advice received!",
             ["LegalAdvice.Results.Description"] = "Based on your information and German rental law, we have created personalized advice for you.",
@@ -565,11 +579,25 @@ public class LanguageService : ILanguageService
             ["LegalAdvice.Results.CreatePDF"] = "Create PDF report",
             ["LegalAdvice.Results.SendEmail"] = "Send via email",
             ["LegalAdvice.Results.StartNew"] = "Start new consultation",
-            
+
             // Legal Advice Processing
             ["LegalAdvice.Processing.Title"] = "Creating legal advice...",
             ["LegalAdvice.Processing.Description"] = "Our AI is analyzing your case based on German rental law.",
-            
+
+            // Noise Types (for Legal Advice buttons)
+            ["NoiseType.Construction"] = "Construction",
+            ["NoiseType.Music"] = "Music",
+            ["NoiseType.Traffic"] = "Traffic",
+            ["NoiseType.DogBarking"] = "Dog barking",
+            ["NoiseType.Machinery"] = "Machinery",
+            ["NoiseType.Voices"] = "Voices",
+
+            // Building Types (for Legal Advice buttons)
+            ["BuildingType.ApartmentBuilding"] = "Apartment building",
+            ["BuildingType.SingleFamily"] = "Single-family home",
+            ["BuildingType.Apartment"] = "Apartment",
+            ["BuildingType.Townhouse"] = "Townhouse",
+
             // MyReports Page
             ["MyReports.Title"] = "My Noise Reports",
             ["MyReports.Description"] = "Manage your submitted noise reports and track their status.",
@@ -609,7 +637,7 @@ public class LanguageService : ILanguageService
             ["MyReports.ViewDetails"] = "View details",
             ["MyReports.DownloadPDF"] = "Download PDF",
             ["MyReports.Classification"] = "Classification",
-            
+
             // Error messages
             ["Error.InvalidFile"] = "Invalid file format or file too large. Please select a valid audio file under 50MB.",
             ["Error.AnalysisError"] = "Analysis error:",
@@ -617,7 +645,7 @@ public class LanguageService : ILanguageService
             ["Upload.Processing.Processing"] = "Processing file...",
             ["Upload.Processing.Analyzing"] = "AI analysis running...",
             ["Upload.Processing.Complete"] = "Analysis complete!",
-            
+
             // Register Page
             ["Register.Title"] = "Registration",
             ["Register.Description"] = "Create your EchoSense account",
@@ -644,7 +672,7 @@ public class LanguageService : ILanguageService
             ["Register.FirstNamePlaceholder"] = "John",
             ["Register.LastNamePlaceholder"] = "Doe",
             ["Register.EmailPlaceholder"] = "john.doe@example.com",
-            
+
             // Register Validation Messages
             ["Register.Error.FirstNameRequired"] = "Please enter your first name.",
             ["Register.Error.LastNameRequired"] = "Please enter your last name.",
@@ -661,7 +689,7 @@ public class LanguageService : ILanguageService
             ["Register.Success"] = "Registration successful! You will be redirected to sign in...",
             ["TermsOfService"] = "Terms of Service",
             ["PrivacyPolicy"] = "Privacy Policy",
-            
+
             // Footer
             ["FooterTitle"] = "EchoSense - For Your Rights as a Tenant",
             ["FooterDescription"] = "AI-powered noise complaint app for German tenants. Document noise disturbances professionally and receive legal advice based on German rental law.",
@@ -703,7 +731,7 @@ public class LanguageService : ILanguageService
         {
             var wasChanged = _currentLanguage != language;
             _currentLanguage = language;
-            
+
             try
             {
                 await _localStorage.SetItemAsync(LanguageStorageKey, language);
@@ -716,7 +744,7 @@ public class LanguageService : ILanguageService
             {
                 // Handle other localStorage errors
             }
-            
+
             // Always invoke the event to ensure UI updates
             OnLanguageChanged?.Invoke();
         }
@@ -724,19 +752,19 @@ public class LanguageService : ILanguageService
 
     public string GetText(string key)
     {
-        if (_translations.ContainsKey(_currentLanguage) && 
+        if (_translations.ContainsKey(_currentLanguage) &&
             _translations[_currentLanguage].ContainsKey(key))
         {
             return _translations[_currentLanguage][key];
         }
-        
+
         // Fallback to German if key not found in current language
-        if (_translations.ContainsKey("de") && 
+        if (_translations.ContainsKey("de") &&
             _translations["de"].ContainsKey(key))
         {
             return _translations["de"][key];
         }
-        
+
         // Return key itself as last resort
         return key;
     }

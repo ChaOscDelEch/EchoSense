@@ -13,20 +13,21 @@ public class AudioAnalysisService : IAudioAnalysisService
     private readonly EchoSenseDbContext _context;
     private readonly IAiService _aiService;
     private readonly IAuditService _auditService;
+    private readonly IAudioConversionService _audioConversionService;
     private readonly HttpClient _httpClient;
     private readonly string _uploadBasePath;
-    
+
     private const int MaxFileSizeBytes = 50 * 1024 * 1024; // 50MB
     private const int MaxUploadsPerDay = 5; // Free tier limit
     private const int FileRetentionDays = 90;
-    
+
     private static readonly string[] AllowedExtensions = { ".wav", ".mp3", ".ogg", ".m4a", ".flac" };
-    private static readonly string[] AllowedMimeTypes = 
-    { 
+    private static readonly string[] AllowedMimeTypes =
+    {
         "audio/wav", "audio/wave", "audio/x-wav",
         "audio/mpeg", "audio/mp3",
         "audio/ogg", "application/ogg",
-        "audio/m4a", "audio/mp4",
+        "audio/m4a", "audio/x-m4a", "audio/mp4",  // M4A can have different MIME types
         "audio/flac"
     };
 
@@ -34,25 +35,27 @@ public class AudioAnalysisService : IAudioAnalysisService
         EchoSenseDbContext context,
         IAiService aiService,
         IAuditService auditService,
+        IAudioConversionService audioConversionService,
         IHttpClientFactory httpClientFactory,
         IConfiguration config)
     {
         _context = context;
         _aiService = aiService;
         _auditService = auditService;
+        _audioConversionService = audioConversionService;
         // Use the named HttpClient configured in Program.cs with proper base URL
         _httpClient = httpClientFactory.CreateClient("MLService");
         _uploadBasePath = config["FileStorage:AudioUploadPath"] ?? "./uploads/audio";
-        
+
         // Ensure upload directory exists
         Directory.CreateDirectory(_uploadBasePath);
     }
 
     public async Task<AudioUploadResponse> UploadAndAnalyzeAsync(
-        Guid userId, 
-        Stream audioStream, 
-        string fileName, 
-        string contentType, 
+        Guid userId,
+        Stream audioStream,
+        string fileName,
+        string contentType,
         AudioAnalysisContext? context = null)
     {
         // 1. Check rate limiting
@@ -78,7 +81,7 @@ public class AudioAnalysisService : IAudioAnalysisService
         using var memoryStream = new MemoryStream();
         await audioStream.CopyToAsync(memoryStream);
         var fileBytes = memoryStream.ToArray();
-        
+
         if (fileBytes.Length > MaxFileSizeBytes)
         {
             throw new ArgumentException($"File size exceeds limit of {MaxFileSizeBytes / 1024 / 1024}MB");
@@ -89,26 +92,44 @@ public class AudioAnalysisService : IAudioAnalysisService
         // 4. Check for duplicate
         var existingFile = await _context.AudioFiles
             .FirstOrDefaultAsync(f => f.UserId == userId && f.FileHash == fileHash && !f.IsDeleted);
-        
+
         if (existingFile != null)
         {
             // Return existing analysis
             return await BuildUploadResponse(existingFile);
         }
 
-        // 5. Save file to disk
+        // 5. Save ORIGINAL file to disk (for legal evidence)
         var audioFileId = Guid.NewGuid();
         var userFolder = Path.Combine(_uploadBasePath, userId.ToString());
         Directory.CreateDirectory(userFolder);
-        
+
         var filePath = Path.Combine(userFolder, $"{audioFileId}{extension}");
         await File.WriteAllBytesAsync(filePath, fileBytes);
 
-        // 6. Run ML classification
+        // 6. Convert to WAV for ML processing (keep original for legal purposes)
+        byte[] wavDataForML;
+        try
+        {
+            using var originalStream = new MemoryStream(fileBytes);
+            var (wavData, wavHash) = await _audioConversionService.ConvertToWavAsync(originalStream, fileName);
+            wavDataForML = wavData;
+
+            // Note: wavHash is generated but we keep the original file hash for database
+            // The WAV is temporary for ML processing only
+        }
+        catch (Exception ex)
+        {
+            // Clean up and fail
+            File.Delete(filePath);
+            throw new InvalidOperationException($"Failed to convert audio file: {ex.Message}", ex);
+        }
+
+        // 7. Run ML classification (using converted WAV)
         AudioClassificationResult? mlResult;
         try
         {
-            mlResult = await CallMLServiceAsync(fileBytes, fileName);
+            mlResult = await CallMLServiceAsync(wavDataForML, fileName);
             if (mlResult == null)
             {
                 // ML service is down - block upload as per design decision
@@ -125,7 +146,7 @@ public class AudioAnalysisService : IAudioAnalysisService
             throw new InvalidOperationException("Failed to classify audio. ML service unavailable.", ex);
         }
 
-        // 7. Create AudioFile record
+        // 8. Create AudioFile record (stores ORIGINAL file info)
         var audioFile = new AudioFile
         {
             Id = audioFileId,
@@ -135,7 +156,7 @@ public class AudioAnalysisService : IAudioAnalysisService
             FileType = extension.TrimStart('.'),
             MimeType = contentType,
             FileSizeBytes = fileBytes.Length,
-            FileHash = fileHash,
+            FileHash = fileHash, // Hash of ORIGINAL file for legal chain of custody
             UploadedAt = DateTime.UtcNow,
             MlClassificationJson = JsonSerializer.Serialize(mlResult),
             UploadLocation = context?.Location,
@@ -144,60 +165,68 @@ public class AudioAnalysisService : IAudioAnalysisService
             ExpiresAt = DateTime.UtcNow.AddDays(FileRetentionDays)
         };
 
-        _context.AudioFiles.Add(audioFile);
+        // Demo mode: Skip database save for demo user
+        bool isDemoUser = userId == Guid.Parse("00000000-0000-0000-0000-000000000001");
 
-        // 8. Update user rate limit counter
-        await IncrementUploadCountAsync(userId);
+        if (!isDemoUser)
+        {
+            _context.AudioFiles.Add(audioFile);
+        }
 
-        // 9. Trigger AI analysis (async, don't wait)
+        // 9. Update user rate limit counter
+        await IncrementUploadCountAsync(userId);        // 9. Trigger AI analysis (async, don't wait)
         Guid? conversationId = null;
         try
         {
             var aiResponse = await _aiService.AnalyzeAudioClassificationAsync(userId, mlResult, context);
-            
-            // Create AI conversation record
-            var conversation = new AiConversation
-            {
-                Id = Guid.NewGuid(),
-                UserId = userId,
-                AudioFileId = audioFileId,
-                ConversationType = "AudioAnalysis",
-                StartedAt = DateTime.UtcNow,
-                ModelUsed = "gpt-4o-mini",
-                MlClassificationJson = JsonSerializer.Serialize(mlResult),
-                AnalysisLocation = context?.Location,
-                IncidentTime = context?.IncidentTime,
-                BuildingType = context?.BuildingType,
-                MessageCount = 2 // System + assistant
-            };
 
-            // Add system message
-            _context.AiMessages.Add(new AiMessage
+            // Skip database save for demo users (no foreign key constraints)
+            if (!isDemoUser)
             {
-                Id = Guid.NewGuid(),
-                ConversationId = conversation.Id,
-                Role = "system",
-                Content = "Audio analysis request",
-                Timestamp = DateTime.UtcNow,
-                TokensUsed = 0
-            });
+                // Create AI conversation record
+                var conversation = new AiConversation
+                {
+                    Id = Guid.NewGuid(),
+                    UserId = userId,
+                    AudioFileId = audioFileId,
+                    ConversationType = "AudioAnalysis",
+                    StartedAt = DateTime.UtcNow,
+                    ModelUsed = "gpt-4o-mini",
+                    MlClassificationJson = JsonSerializer.Serialize(mlResult),
+                    AnalysisLocation = context?.Location,
+                    IncidentTime = context?.IncidentTime,
+                    BuildingType = context?.BuildingType,
+                    MessageCount = 2 // System + assistant
+                };
 
-            // Add assistant response
-            _context.AiMessages.Add(new AiMessage
-            {
-                Id = Guid.NewGuid(),
-                ConversationId = conversation.Id,
-                Role = "assistant",
-                Content = aiResponse,
-                Timestamp = DateTime.UtcNow,
-                TokensUsed = 800 // Approximate
-            });
+                // Add system message
+                _context.AiMessages.Add(new AiMessage
+                {
+                    Id = Guid.NewGuid(),
+                    ConversationId = conversation.Id,
+                    Role = "system",
+                    Content = "Audio analysis request",
+                    Timestamp = DateTime.UtcNow,
+                    TokensUsed = 0
+                });
 
-            _context.AiConversations.Add(conversation);
-            
-            audioFile.AiConversationId = conversation.Id;
-            audioFile.AnalyzedAt = DateTime.UtcNow;
-            conversationId = conversation.Id;
+                // Add assistant response
+                _context.AiMessages.Add(new AiMessage
+                {
+                    Id = Guid.NewGuid(),
+                    ConversationId = conversation.Id,
+                    Role = "assistant",
+                    Content = aiResponse,
+                    Timestamp = DateTime.UtcNow,
+                    TokensUsed = 800 // Approximate
+                });
+
+                _context.AiConversations.Add(conversation);
+
+                audioFile.AiConversationId = conversation.Id;
+                audioFile.AnalyzedAt = DateTime.UtcNow;
+                conversationId = conversation.Id;
+            }
         }
         catch (Exception ex)
         {
@@ -418,6 +447,13 @@ public class AudioAnalysisService : IAudioAnalysisService
 
     public async Task<(bool canUpload, int remaining, DateTime? resetTime)> CheckUploadLimitAsync(Guid userId)
     {
+        // Demo mode: Skip user check for demo GUID (unauthenticated users)
+        if (userId == Guid.Parse("00000000-0000-0000-0000-000000000001"))
+        {
+            // Allow unlimited uploads in demo mode
+            return (canUpload: true, remaining: MaxUploadsPerDay, resetTime: DateTime.UtcNow.Date.AddDays(1));
+        }
+
         var user = await _context.Users.FindAsync(userId);
         if (user == null)
         {
@@ -444,6 +480,12 @@ public class AudioAnalysisService : IAudioAnalysisService
 
     private async Task IncrementUploadCountAsync(Guid userId)
     {
+        // Demo mode: Skip increment for demo GUID (unauthenticated users)
+        if (userId == Guid.Parse("00000000-0000-0000-0000-000000000001"))
+        {
+            return; // No need to track upload count for demo users
+        }
+
         var user = await _context.Users.FindAsync(userId);
         if (user != null)
         {
@@ -463,13 +505,13 @@ public class AudioAnalysisService : IAudioAnalysisService
             content.Add(streamContent, "file", fileName);
 
             var response = await _httpClient.PostAsync("/classify-audio", content);
-            
+
             if (response.IsSuccessStatusCode)
             {
                 var result = await response.Content.ReadFromJsonAsync<AudioClassificationResult>();
                 return result;
             }
-            
+
             return null;
         }
         catch (HttpRequestException)
@@ -482,7 +524,7 @@ public class AudioAnalysisService : IAudioAnalysisService
     private async Task<AudioUploadResponse> BuildUploadResponse(AudioFile audioFile)
     {
         var mlResult = JsonSerializer.Deserialize<AudioClassificationResult>(audioFile.MlClassificationJson!);
-        
+
         return new AudioUploadResponse
         {
             AudioFileId = audioFile.Id,

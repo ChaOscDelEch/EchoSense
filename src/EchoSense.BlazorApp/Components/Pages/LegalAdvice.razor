@@ -1,5 +1,6 @@
 @page "/legal-advice"
 @using EchoSense.BlazorApp.Services
+@using Microsoft.AspNetCore.Components
 @inject IMLService MLService
 @inject ILanguageService LanguageService
 @implements IDisposable
@@ -12,7 +13,7 @@
                     ⚖️ @LanguageService.GetText("LegalAdvice.Title")
                 </h2>
             </div>
-            
+
             <p class="lead">
                 @LanguageService.GetText("LegalAdvice.Description")
             </p>
@@ -24,18 +25,19 @@
                         <div class="progress-echosense mb-4">
                             <div class="progress-bar" style="width: @((currentStep / 4.0 * 100))%"></div>
                         </div>
-                        
+
                         @if (currentStep == 1)
                         {
                             <div class="echosense-card">
                                 <h4>@LanguageService.GetText("LegalAdvice.Step1.Title")</h4>
                                 <p>@LanguageService.GetText("LegalAdvice.Step1.Question")</p>
                                 <div class="row">
-                                    @foreach (var noiseType in noiseTypes)
+                                    @foreach (var noiseType in GetNoiseTypes())
                                     {
                                         <div class="col-md-6 mb-2">
-                                            <button class="btn @(selectedNoiseType == noiseType.Key ? "btn-echosense-primary" : "btn-outline-secondary") w-100" 
-                                                    @onclick="() => SelectNoiseType(noiseType.Key)">
+                                            <button
+                                                class="btn @(selectedNoiseType == noiseType.Key ? "btn-echosense-primary" : "btn-outline-secondary") w-100"
+                                                @onclick="() => SelectNoiseType(noiseType.Key)">
                                                 @noiseType.Value @noiseType.Key
                                             </button>
                                         </div>
@@ -54,7 +56,8 @@
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label">@LanguageService.GetText("LegalAdvice.Step2.Duration"):</label>
-                                    <input type="number" class="form-control form-control-echosense" @bind="duration" min="1" max="1440" />
+                                    <input type="number" class="form-control form-control-echosense" @bind="duration" min="1"
+                                        max="1440" />
                                 </div>
                             </div>
                         }
@@ -64,11 +67,12 @@
                                 <h4>@LanguageService.GetText("LegalAdvice.Step3.Title")</h4>
                                 <p>@LanguageService.GetText("LegalAdvice.Step3.Question")</p>
                                 <div class="row">
-                                    @foreach (var locType in locationTypes)
+                                    @foreach (var locType in GetLocationTypes())
                                     {
                                         <div class="col-md-6 mb-2">
-                                            <button class="btn @(selectedLocationType == locType ? "btn-echosense-primary" : "btn-outline-secondary") w-100" 
-                                                    @onclick="() => selectedLocationType = locType">
+                                            <button
+                                                class="btn @(selectedLocationType == locType ? "btn-echosense-primary" : "btn-outline-secondary") w-100"
+                                                @onclick="() => selectedLocationType = locType">
                                                 @locType
                                             </button>
                                         </div>
@@ -82,7 +86,8 @@
                                 <h4>@LanguageService.GetText("LegalAdvice.Step4.Title")</h4>
                                 <p>@LanguageService.GetText("LegalAdvice.Step4.Question")</p>
                                 <div class="mb-3">
-                                    <label class="form-label">@LanguageService.GetText("LegalAdvice.Step4.PreviousComplaints"):</label>
+                                    <label
+                                        class="form-label">@LanguageService.GetText("LegalAdvice.Step4.PreviousComplaints"):</label>
                                     <select class="form-select form-control-echosense" @bind="previousComplaints">
                                         <option value="0">@LanguageService.GetText("LegalAdvice.Step4.None")</option>
                                         <option value="1">@LanguageService.GetText("LegalAdvice.Step4.One")</option>
@@ -105,39 +110,45 @@
                             {
                                 <div></div>
                             }
-                            
+
                             @if (CanProceed())
                             {
                                 <button class="btn btn-echosense-primary" @onclick="NextStep">
-                                    @(currentStep == 4 ? LanguageService.GetText("LegalAdvice.Navigation.GetAdvice") : LanguageService.GetText("LegalAdvice.Navigation.Next") + " →")
+                                    @(currentStep == 4 ? LanguageService.GetText("LegalAdvice.Navigation.GetAdvice") :
+                                                                LanguageService.GetText("LegalAdvice.Navigation.Next") + " →")
                                 </button>
                             }
                         </div>
                     </div>
-                    
+
                     <div class="col-lg-4">
                         <div class="echosense-card">
                             <h5>📋 @LanguageService.GetText("LegalAdvice.Summary.Title")</h5>
                             <ul class="list-unstyled">
                                 @if (!string.IsNullOrEmpty(selectedNoiseType))
                                 {
-                                    <li><strong>@LanguageService.GetText("LegalAdvice.Summary.NoiseType"):</strong> @selectedNoiseType</li>
+                                    <li><strong>@LanguageService.GetText("LegalAdvice.Summary.NoiseType"):</strong>
+                                        @selectedNoiseType</li>
                                 }
                                 @if (selectedTime.HasValue)
                                 {
-                                    <li><strong>@LanguageService.GetText("LegalAdvice.Summary.Time"):</strong> @selectedTime.Value.ToString("HH:mm")</li>
+                                    <li><strong>@LanguageService.GetText("LegalAdvice.Summary.Time"):</strong>
+                                        @selectedTime.Value.ToString("HH:mm")</li>
                                 }
                                 @if (duration > 0)
                                 {
-                                    <li><strong>@LanguageService.GetText("LegalAdvice.Summary.Duration"):</strong> @duration @LanguageService.GetText("LegalAdvice.Summary.Minutes")</li>
+                                    <li><strong>@LanguageService.GetText("LegalAdvice.Summary.Duration"):</strong> @duration
+                                        @LanguageService.GetText("LegalAdvice.Summary.Minutes")</li>
                                 }
                                 @if (!string.IsNullOrEmpty(selectedLocationType))
                                 {
-                                    <li><strong>@LanguageService.GetText("LegalAdvice.Summary.BuildingType"):</strong> @selectedLocationType</li>
+                                    <li><strong>@LanguageService.GetText("LegalAdvice.Summary.BuildingType"):</strong>
+                                        @selectedLocationType</li>
                                 }
                                 @if (previousComplaints >= 0)
                                 {
-                                    <li><strong>@LanguageService.GetText("LegalAdvice.Summary.Complaints"):</strong> @previousComplaints</li>
+                                    <li><strong>@LanguageService.GetText("LegalAdvice.Summary.Complaints"):</strong>
+                                        @previousComplaints</li>
                                 }
                             </ul>
                         </div>
@@ -167,22 +178,31 @@
                     <div class="col-lg-8">
                         <div class="legal-advice-section">
                             <h4>📋 @LanguageService.GetText("LegalAdvice.Results.Assessment")</h4>
-                            <p>@legalAdvice.Advice</p>
+                            <div class="legal-content-formatted">
+                                @((MarkupString)FormatLegalText(legalAdvice.Advice))
+                            </div>
                         </div>
 
                         <div class="legal-advice-section">
                             <h4>📖 @LanguageService.GetText("LegalAdvice.Results.LegalBasis")</h4>
-                            <p>@legalAdvice.LegalBasis</p>
+                            <div class="legal-content-formatted">
+                                @((MarkupString)FormatLegalText(legalAdvice.LegalBasis))
+                            </div>
                         </div>
 
-                        <div class="legal-advice-section @(legalAdvice.UrgencyLevel == "High" ? "legal-advice-urgent" : "")">
+                        <div
+                            class="legal-advice-section @(legalAdvice.UrgencyLevel == "High" ? "legal-advice-urgent" : "")">
                             <h4>🚀 @LanguageService.GetText("LegalAdvice.Results.RecommendedSteps")</h4>
-                            <p>@legalAdvice.NextSteps</p>
+                            <div class="legal-content-formatted">
+                                @((MarkupString)FormatLegalText(legalAdvice.NextSteps))
+                            </div>
                         </div>
 
                         <div class="legal-advice-section">
                             <h4>⚖️ @LanguageService.GetText("LegalAdvice.Results.TenantRights")</h4>
-                            <p>@legalAdvice.TenantRights</p>
+                            <div class="legal-content-formatted">
+                                @((MarkupString)FormatLegalText(legalAdvice.TenantRights))
+                            </div>
                         </div>
                     </div>
 
@@ -233,35 +253,67 @@
 @code {
     private int currentStep = 1;
     private bool isProcessing = false;
-    
+
     // User input
     private string selectedNoiseType = "";
     private TimeOnly? selectedTime;
     private int duration = 0;
     private string selectedLocationType = "";
     private int previousComplaints = -1;
-    
+
     // Legal advice result
     private LegalAdviceResult? legalAdvice;
 
-    private readonly Dictionary<string, string> noiseTypes = new()
-    {
-        { "Baustelle", "🚧" },
-        { "Musik", "🎵" },
-        { "Verkehr", "🚗" },
-        { "Hundegebell", "🐕" },
-        { "Maschinen", "⚙️" },
-        { "Stimmen", "🗣️" }
-    };
+    // Noise types with emojis - now using translations
+    private Dictionary<string, string> GetNoiseTypes() => new()
+{
+{ LanguageService.GetText("NoiseType.Construction"), "🚧" },
+{ LanguageService.GetText("NoiseType.Music"), "🎵" },
+{ LanguageService.GetText("NoiseType.Traffic"), "🚗" },
+{ LanguageService.GetText("NoiseType.DogBarking"), "🐕" },
+{ LanguageService.GetText("NoiseType.Machinery"), "⚙️" },
+{ LanguageService.GetText("NoiseType.Voices"), "🗣️" }
+};
 
-    private readonly string[] locationTypes = 
+    // Location types - now using translations
+    private string[] GetLocationTypes() => new[]
     {
-        "Mehrfamilienhaus", "Einfamilienhaus", "Wohnung", "Reihenhaus"
-    };
+LanguageService.GetText("BuildingType.ApartmentBuilding"),
+LanguageService.GetText("BuildingType.SingleFamily"),
+LanguageService.GetText("BuildingType.Apartment"),
+LanguageService.GetText("BuildingType.Townhouse")
+};
 
     private void SelectNoiseType(string noiseType)
     {
         selectedNoiseType = noiseType;
+    }
+
+    // Map translated noise type back to English keyword for API
+    private string GetNoiseTypeKeyword(string translatedType)
+    {
+        // Check if it matches any translation
+        if (translatedType == LanguageService.GetText("NoiseType.Construction")) return "construction";
+        if (translatedType == LanguageService.GetText("NoiseType.Music")) return "music";
+        if (translatedType == LanguageService.GetText("NoiseType.Traffic")) return "traffic";
+        if (translatedType == LanguageService.GetText("NoiseType.DogBarking")) return "barking";
+        if (translatedType == LanguageService.GetText("NoiseType.Machinery")) return "machinery";
+        if (translatedType == LanguageService.GetText("NoiseType.Voices")) return "voices";
+
+        // Fallback to lowercase
+        return translatedType.ToLower();
+    }
+
+    // Map translated location type back to English keyword for API
+    private string GetLocationTypeKeyword(string translatedType)
+    {
+        if (translatedType == LanguageService.GetText("BuildingType.ApartmentBuilding")) return "residential";
+        if (translatedType == LanguageService.GetText("BuildingType.SingleFamily")) return "residential";
+        if (translatedType == LanguageService.GetText("BuildingType.Apartment")) return "apartment";
+        if (translatedType == LanguageService.GetText("BuildingType.Townhouse")) return "residential";
+
+        // Fallback
+        return "residential";
     }
 
     private bool CanProceed() => currentStep switch
@@ -303,10 +355,10 @@
         {
             var request = new LegalAdviceRequest
             {
-                NoiseType = selectedNoiseType.ToLower(),
+                NoiseType = GetNoiseTypeKeyword(selectedNoiseType),
                 TimeOfDay = selectedTime?.ToString("HH:mm") ?? "",
                 DurationMinutes = duration,
-                LocationType = selectedLocationType.ToLower(),
+                LocationType = GetLocationTypeKeyword(selectedLocationType),
                 PreviousComplaints = previousComplaints
             };
 
@@ -327,10 +379,115 @@
     private string GetUrgencyText(string urgency) => urgency.ToLower() switch
     {
         "high" => LanguageService.GetText("High"),
-        "medium" => LanguageService.GetText("Medium"), 
+        "medium" => LanguageService.GetText("Medium"),
         "low" => LanguageService.GetText("Low"),
         _ => urgency
     };
+
+    private string FormatLegalText(string text)
+    {
+        if (string.IsNullOrEmpty(text))
+            return string.Empty;
+
+        // Convert bullet points to HTML lists
+        var lines = text.Split('\n');
+        var formatted = new System.Text.StringBuilder();
+        var inList = false;
+
+        foreach (var line in lines)
+        {
+            var trimmed = line.TrimStart();
+
+            // Check if this is a separator line (60+ equal signs)
+            if (System.Text.RegularExpressions.Regex.IsMatch(line, @"^={60,}$"))
+            {
+                if (inList)
+                {
+                    formatted.Append(inList ? "</ol>" : "</ul>");
+                    inList = false;
+                }
+                formatted.Append("<div class='legal-divider'></div>");
+                continue;
+            }
+
+            // Check if line is a bullet point
+            if (trimmed.StartsWith("• ") || trimmed.StartsWith("- ") || trimmed.StartsWith("* "))
+            {
+                if (!inList)
+                {
+                    formatted.Append("<ul class='legal-list'>");
+                    inList = true;
+                }
+                var content = trimmed.Substring(2).Trim();
+                formatted.Append($"<li>{System.Web.HttpUtility.HtmlEncode(content)}</li>");
+            }
+            // Check if line is a numbered list
+            else if (System.Text.RegularExpressions.Regex.IsMatch(trimmed, @"^\d+\.\s"))
+            {
+                if (!inList)
+                {
+                    formatted.Append("<ol class='legal-list'>");
+                    inList = true;
+                }
+                var content = System.Text.RegularExpressions.Regex.Replace(trimmed, @"^\d+\.\s", "").Trim();
+                formatted.Append($"<li>{System.Web.HttpUtility.HtmlEncode(content)}</li>");
+            }
+            // Regular paragraph
+            else
+            {
+                if (inList)
+                {
+                    formatted.Append("</ul>");
+                    inList = false;
+                }
+
+                if (!string.IsNullOrWhiteSpace(line))
+                {
+                    // Highlight emojis and warnings
+                    var encodedLine = System.Web.HttpUtility.HtmlEncode(line);
+
+                    // Make section headers bold
+                    if (encodedLine.Contains("⚖️") || encodedLine.Contains("🚀") ||
+                    encodedLine.Contains("💰") || encodedLine.Contains("📊"))
+                    {
+                        formatted.Append($"<h5 class='legal-section-header'>{encodedLine}</h5>");
+                    }
+                    // Warning messages
+                    else if (encodedLine.Contains("⚠️") || encodedLine.Contains("VIOLATION"))
+                    {
+                        formatted.Append($"<p class='legal-warning'>{encodedLine}</p>");
+                    }
+                    // Info messages
+                    else if (encodedLine.Contains("🏘️") || encodedLine.Contains("📝") ||
+                    encodedLine.Contains("📢") || encodedLine.Contains("🏗️") ||
+                    encodedLine.Contains("📋"))
+                    {
+                        formatted.Append($"<p class='legal-info'>{encodedLine}</p>");
+                    }
+                    // Success/positive messages
+                    else if (encodedLine.Contains("✓") || encodedLine.Contains("✅"))
+                    {
+                        formatted.Append($"<p class='legal-success'>{encodedLine}</p>");
+                    }
+                    else
+                    {
+                        formatted.Append($"<p>{encodedLine}</p>");
+                    }
+                }
+                else
+                {
+                    formatted.Append("<br>");
+                }
+            }
+        }
+
+        if (inList)
+        {
+            formatted.Append("</ul>");
+        }
+
+        return formatted.ToString();
+    }
 
     protected override void OnInitialized()
     {
@@ -350,3 +507,189 @@
         InvokeAsync(StateHasChanged);
     }
 }
+
+
+<style>
+    /* Legal advice formatting styles */
+    .legal-content-formatted {
+        line-height: 1.8;
+        font-size: 1rem;
+    }
+
+    .legal-content-formatted p {
+        margin-bottom: 1rem;
+        padding: 0.5rem 0;
+    }
+
+    .legal-section-header {
+        font-weight: 700;
+        color: #2c3e50;
+        font-size: 1.2rem;
+        margin-top: 2rem !important;
+        margin-bottom: 1rem !important;
+        padding: 0.75rem;
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        border-left: 4px solid #2c3e50;
+        border-radius: 4px;
+    }
+
+    .legal-warning {
+        background-color: #fff3cd;
+        border-left: 4px solid #ffc107;
+        padding: 1rem;
+        margin: 1rem 0;
+        border-radius: 4px;
+        font-weight: 500;
+    }
+
+    .legal-info {
+        background-color: #e7f3ff;
+        border-left: 4px solid #0d6efd;
+        padding: 1rem;
+        margin: 1rem 0;
+        border-radius: 4px;
+    }
+
+    .legal-success {
+        background-color: #d1f2eb;
+        border-left: 4px solid #0dcaf0;
+        padding: 0.75rem;
+        margin: 0.5rem 0;
+    }
+
+    .legal-list {
+        margin: 1rem 0;
+        padding-left: 2rem;
+        line-height: 2;
+    }
+
+    .legal-list li {
+        margin-bottom: 0.75rem;
+        padding-left: 0.5rem;
+    }
+
+    .legal-divider {
+        border-top: 2px dashed #dee2e6;
+        margin: 2rem 0;
+    }
+
+    .legal-advice-section {
+        background: white;
+        border-radius: 8px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .legal-advice-urgent {
+        border: 2px solid #dc3545;
+    }
+</style>
+
+
+<style>
+    /* Legal advice formatting styles - for better readability */
+    .legal-content-formatted {
+        line-height: 1.8;
+        font-size: 1rem;
+    }
+
+    .legal-content-formatted p {
+        margin-bottom: 1rem;
+        padding: 0.5rem 0;
+    }
+
+    .legal-section-header {
+        font-weight: 700;
+        color: #2c3e50;
+        font-size: 1.2rem;
+        margin-top: 2rem !important;
+        margin-bottom: 1rem !important;
+        padding: 0.75rem;
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        border-left: 4px solid #2c3e50;
+        border-radius: 4px;
+    }
+
+    .legal-warning {
+        background-color: #fff3cd;
+        border-left: 4px solid #ffc107;
+        padding: 1rem;
+        margin: 1rem 0;
+        border-radius: 4px;
+        font-weight: 500;
+    }
+
+    .legal-info {
+        background-color: #e7f3ff;
+        border-left: 4px solid #0d6efd;
+        padding: 1rem;
+        margin: 1rem 0;
+        border-radius: 4px;
+    }
+
+    .legal-success {
+        background-color: #d1f2eb;
+        border-left: 4px solid #0dcaf0;
+        padding: 0.75rem;
+        margin: 0.5rem 0;
+    }
+
+    .legal-list {
+        margin: 1rem 0;
+        padding-left: 2rem;
+        line-height: 2;
+    }
+
+    .legal-list li {
+        margin-bottom: 0.75rem;
+        padding-left: 0.5rem;
+    }
+
+    .legal-divider {
+        border-top: 2px dashed #dee2e6;
+        margin: 2rem 0;
+        position: relative;
+    }
+
+    .legal-divider::before {
+        content: "⚖️";
+        position: absolute;
+        top: -15px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: white;
+        padding: 0 1rem;
+        font-size: 1.5rem;
+    }
+
+    .legal-advice-section {
+        background: white;
+        border-radius: 8px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .legal-advice-section:hover {
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+    }
+
+    .legal-advice-section h4 {
+        color: #2c3e50;
+        margin-bottom: 1.5rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 3px solid #0d6efd;
+        font-weight: 700;
+    }
+
+    .legal-advice-urgent {
+        border: 2px solid #dc3545;
+        background: linear-gradient(135deg, #fff 0%, #ffe6e6 100%);
+    }
+
+    .legal-advice-urgent h4 {
+        color: #dc3545;
+        border-bottom-color: #dc3545;
+    }
+</style>

@@ -10,6 +10,9 @@ import os
 from datetime import datetime
 import random
 
+# Import smart legal advice generator
+from legal_advice_generator import get_legal_advice_for_noise
+
 # Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -132,15 +135,12 @@ async def classify_audio(file: UploadFile = File(...)):
 @app.post("/legal-advice", response_model=LegalAdviceResponse)
 async def get_legal_advice(request: LegalAdviceRequest):
     """
-    Get legal advice based on noise complaint details
+    Get legal advice based on noise complaint details using smart context-aware analysis
     """
     try:
-        logger.info(f"Legal advice request for {request.noise_type}")
+        logger.info(f"Legal advice request for {request.noise_type} at {request.time_of_day}")
         
-        # Import the legal assistant
-        from legal_assistant import get_legal_advice_for_noise
-        
-        # Get advice from the legal assistant
+        # Use the smart legal advice generator
         advice_result = get_legal_advice_for_noise(
             noise_type=request.noise_type,
             time_of_day=request.time_of_day,
@@ -149,13 +149,29 @@ async def get_legal_advice(request: LegalAdviceRequest):
             previous_complaints=request.previous_complaints
         )
         
+        # Extract structured components from the comprehensive advice
+        full_advice = advice_result.answer
+        sources_text = ", ".join(advice_result.sources[:3]) if advice_result.sources else "BGB § 535, § 536"
+        
+        # Determine urgency from advice content
+        if "NIGHT REST VIOLATION" in full_advice or "⚠️" in full_advice:
+            urgency_level = "High"
+        elif "NOON REST" in full_advice or request.previous_complaints >= 2:
+            urgency_level = "Medium"
+        else:
+            urgency_level = "Low"
+        
+        # Calculate case strength
+        base_strength = int(advice_result.confidence * 100)
+        case_strength_pct = min(95, base_strength)
+        
         return LegalAdviceResponse(
-            advice=advice_result.answer,
-            legal_basis=f"Based on German tenant rights law - {advice_result.sources[0] if advice_result.sources else 'General regulations'}",
-            next_steps=f"Confidence level: {advice_result.confidence:.1%}. {advice_result.disclaimer}",
-            urgency_level="Medium" if request.previous_complaints > 2 else "Low",
-            tenant_rights="You have the right to peaceful enjoyment of your rental property under German law",
-            estimated_case_strength=f"{advice_result.confidence:.0%} strength based on provided information"
+            advice=full_advice,
+            legal_basis=sources_text,
+            next_steps=advice_result.disclaimer,
+            urgency_level=urgency_level,
+            tenant_rights=f"Confidence: {advice_result.confidence:.0%} | See detailed analysis above",
+            estimated_case_strength=f"{case_strength_pct}% with proper documentation"
         )
         
     except Exception as e:
