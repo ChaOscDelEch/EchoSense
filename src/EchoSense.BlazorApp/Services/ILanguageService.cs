@@ -127,6 +127,15 @@ public class LanguageService : ILanguageService
             ["UploadAudio.Traffic"] = "Verkehr",
             ["UploadAudio.DogBarking"] = "Hundegebell",
             ["UploadAudio.Machinery"] = "Maschinen",
+            ["UploadAudio.MLResults"] = "ML-Klassifizierungsergebnisse",
+            ["UploadAudio.AIAnalysisLoading"] = "KI-Analyse wird geladen...",
+            ["UploadAudio.AIAnalysisReady"] = "KI-Analyse bereit!",
+            ["UploadAudio.AskAI"] = "KI mehr fragen",
+            ["UploadAudio.CreateReportAction"] = "Bericht aus Analyse erstellen",
+            ["UploadAudio.DownloadAudio"] = "Audio herunterladen",
+            ["UploadAudio.ViewMyFiles"] = "Meine Audio-Dateien anzeigen",
+            ["UploadAudio.LegalContext"] = "Rechtlicher Kontext",
+            ["UploadAudio.LegalContextText"] = "Unsere KI analysiert Ihr Audio anhand deutscher Lärmvorschriften (TA Lärm, BImSchG) und bietet spezifische Beratung für Mieterrechte.",
 
             // Dashboard Status Cards
             ["Dashboard.RecentReports"] = "Aktuelle Beschwerden",
@@ -461,6 +470,15 @@ public class LanguageService : ILanguageService
             ["UploadAudio.Traffic"] = "Traffic",
             ["UploadAudio.DogBarking"] = "Dog barking",
             ["UploadAudio.Machinery"] = "Machinery",
+            ["UploadAudio.MLResults"] = "ML Classification Results",
+            ["UploadAudio.AIAnalysisLoading"] = "Loading AI analysis...",
+            ["UploadAudio.AIAnalysisReady"] = "AI Analysis Ready!",
+            ["UploadAudio.AskAI"] = "Ask AI More Questions",
+            ["UploadAudio.CreateReportAction"] = "Create Report from Analysis",
+            ["UploadAudio.DownloadAudio"] = "Download Audio",
+            ["UploadAudio.ViewMyFiles"] = "View My Audio Files",
+            ["UploadAudio.LegalContext"] = "Legal Context",
+            ["UploadAudio.LegalContextText"] = "Our AI analyzes your audio against German noise regulations (TA Lärm, BImSchG) and provides specific guidance for tenant rights.",
 
             // Dashboard Status Cards
             ["Dashboard.RecentReports"] = "Recent complaints",

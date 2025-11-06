@@ -2,10 +2,12 @@
 @using System.Net.Http.Headers
 @using System.Text.Json
 @using EchoSense.Shared.DTOs.Audio
+@using EchoSense.BlazorApp.Services
 @using SharedAudioTypes = EchoSense.Shared.DTOs.Audio
 @inject HttpClient Http
 @inject NavigationManager Navigation
 @inject IJSRuntime JSRuntime
+@inject ILanguageService LanguageService
 @* TODO: Re-enable when authentication is properly configured *@
 @* @attribute [Microsoft.AspNetCore.Authorization.Authorize] *@
 
@@ -13,8 +15,8 @@
     <div class="col-12">
         <div class="echosense-card">
             <div class="echosense-card-header d-flex justify-content-between align-items-center">
-                <h2 class="echosense-card-title">
-                    🎵 Upload Audio for Analysis
+<h2 class="echosense-card-title">
+                    🎵 @LanguageService.GetText("UploadAudio.Title")
                 </h2>
                 @if (uploadLimit != null)
                 {
@@ -27,7 +29,7 @@
             <div class="row">
                 <div class="col-lg-8">
                     <p class="lead mb-4">
-                        Upload an audio recording of the noise issue. Our AI will analyze it and provide legal guidance based on German noise regulations.
+                        @LanguageService.GetText("UploadAudio.Description")
                     </p>
 
                     @if (errorMessage != null)
@@ -42,35 +44,30 @@
                     @if (!isProcessing && (uploadLimit == null || uploadLimit.RemainingUploads > 0))
                     {
                         <div class="mb-4">
-                            <label class="audio-upload-zone @(isDragOver ? "dragover" : "")" 
-                                   @ondrop="HandleDrop" 
-                                   @ondragenter="HandleDragEnter" 
-                                   @ondragleave="HandleDragLeave" 
-                                   @ondragover:preventDefault="true">
-                                
+                            <div class="audio-upload-zone @(isDragOver ? "dragover" : "")" @onclick="TriggerFileInput">
                                 <InputFile id="file-input" OnChange="OnFileSelected" accept=".wav,.mp3,.ogg,.m4a,.flac,audio/*" style="display: none;" />
                                 
-                                <div class="text-center" @onclick="TriggerFileInput">
+                                <div class="text-center">
                                     <div class="fs-1 mb-3">🎵</div>
-                                    <h4 class="mb-3">Drop audio file here or click to browse</h4>
+                                    <h4 class="mb-3">@LanguageService.GetText("UploadAudio.DropZone")</h4>
                                     <p class="text-muted mb-3">
-                                        Supported: WAV, MP3, OGG, M4A, FLAC<br>
-                                        Maximum size: 50 MB
+                                        @LanguageService.GetText("UploadAudio.SupportedFormats")<br>
+                                        @LanguageService.GetText("UploadAudio.MaxSize")
                                     </p>
                                     <button type="button" class="btn btn-echosense-primary">
-                                        📁 Select Audio File
+                                        📁 @LanguageService.GetText("UploadAudio.SelectFile")
                                     </button>
                                 </div>
-                            </label>
+                            </div>
                         </div>
 
                         @if (selectedFile != null)
                         {
                             <div class="echosense-card mb-4">
-                                <h5>📎 Selected File</h5>
-                                <p><strong>Name:</strong> @selectedFile.Name</p>
-                                <p><strong>Size:</strong> @FormatFileSize(selectedFile.Size)</p>
-                                <p><strong>Type:</strong> @selectedFile.ContentType</p>
+                                <h5>📎 @LanguageService.GetText("UploadAudio.SelectedFile")</h5>
+                                <p><strong>@LanguageService.GetText("UploadAudio.FileName")</strong> @selectedFile.Name</p>
+                                <p><strong>@LanguageService.GetText("UploadAudio.FileSize")</strong> @FormatFileSize(selectedFile.Size)</p>
+                                <p><strong>@LanguageService.GetText("UploadAudio.FileType")</strong> @selectedFile.ContentType</p>
                                 
                                 <div class="mb-3">
                                     <label class="form-label">📍 Location (Optional)</label>
@@ -86,17 +83,17 @@
                                     <label class="form-label">🏢 Building Type (Optional)</label>
                                     <select class="form-select" @bind="buildingType">
                                         <option value="">-- Select --</option>
-                                        <option value="residential">Residential (Wohngebiet)</option>
-                                        <option value="mixed-use">Mixed-Use (Mischgebiet)</option>
-                                        <option value="commercial">Commercial/Industrial (Gewerbegebiet)</option>
+                                        <option value="residential">Residential Area</option>
+                                        <option value="mixed-use">Mixed-Use Area</option>
+                                        <option value="commercial">Commercial/Industrial Area</option>
                                     </select>
                                 </div>
                                 
                                 <button class="btn btn-echosense-primary me-2" @onclick="UploadAndAnalyze">
-                                    🚀 Upload & Analyze
+                                    🚀 @LanguageService.GetText("UploadAudio.StartAnalysis")
                                 </button>
                                 <button class="btn btn-echosense-secondary" @onclick="ClearFile">
-                                    🗑️ Remove
+                                    🗑️ @LanguageService.GetText("UploadAudio.Remove")
                                 </button>
                             </div>
                         }
@@ -118,7 +115,7 @@
                             <div class="progress-echosense mt-3">
                                 <div class="progress-bar progress-bar-striped progress-bar-animated" style="width: @(progress)%"></div>
                             </div>
-                            <p class="text-muted mt-2">This may take a moment...</p>
+                            <p class="text-muted mt-2">@LanguageService.GetText("UploadAudio.Processing")</p>
                         </div>
                     }
 
@@ -126,7 +123,7 @@
                     {
                         <div class="echosense-card mb-4">
                             <div class="echosense-card-header">
-                                <h3 class="echosense-card-title">📊 ML Classification Results</h3>
+                                <h3 class="echosense-card-title">📊 @LanguageService.GetText("UploadAudio.MLResults")</h3>
                             </div>
                             
                             <div class="row">
@@ -135,11 +132,11 @@
                                         @GetNoiseIcon(mlResult.NoiseType) @mlResult.Classification
                                     </div>
                                     
-                                    <p><strong>Noise Type:</strong> @mlResult.NoiseType</p>
-                                    <p><strong>Confidence:</strong> @((mlResult.Confidence * 100).ToString("F1"))%</p>
+                                    <p><strong>@LanguageService.GetText("UploadAudio.NoiseType")</strong> @mlResult.NoiseType</p>
+                                    <p><strong>@LanguageService.GetText("UploadAudio.Confidence")</strong> @((mlResult.Confidence * 100).ToString("F1"))%</p>
                                     @if (mlResult.DecibelEstimate.HasValue)
                                     {
-                                        <p><strong>Estimated Level:</strong> @mlResult.DecibelEstimate.Value.ToString("F1") dB</p>
+                                        <p><strong>@LanguageService.GetText("UploadAudio.EstimatedVolume")</strong> @mlResult.DecibelEstimate.Value.ToString("F1") dB</p>
                                     }
                                 </div>
                                 <div class="col-md-6">
@@ -147,15 +144,15 @@
                                     {
                                         <div class="text-center">
                                             <div class="spinner-border text-primary" role="status">
-                                                <span class="visually-hidden">Loading AI analysis...</span>
+                                                <span class="visually-hidden">@LanguageService.GetText("UploadAudio.AIAnalysisLoading")</span>
                                             </div>
-                                            <p class="mt-2 text-muted">AI is analyzing your audio...</p>
+                                            <p class="mt-2 text-muted">@LanguageService.GetText("UploadAudio.AIAnalysisLoading")</p>
                                         </div>
                                     }
                                     else if (aiAnalysis != null)
                                     {
                                         <div class="alert alert-success">
-                                            <strong>✅ AI Analysis Ready!</strong>
+                                            <strong>✅ @LanguageService.GetText("UploadAudio.AIAnalysisReady")</strong>
                                             <p class="mb-0">Scroll down to see detailed legal guidance.</p>
                                         </div>
                                     }
@@ -177,19 +174,19 @@
                             
                             <hr />
                             
-                            <h6>Next Steps</h6>
+                            <h6>@LanguageService.GetText("UploadAudio.NextSteps")</h6>
                             <div class="d-grid gap-2">
                                 <button class="btn btn-echosense-primary" @onclick="AskMoreQuestions">
-                                    💬 Ask AI More Questions
+                                    💬 @LanguageService.GetText("UploadAudio.AskAI")
                                 </button>
                                 <button class="btn btn-echosense-success" @onclick="CreateReportFromAnalysis">
-                                    📋 Create Report from Analysis
+                                    📋 @LanguageService.GetText("UploadAudio.CreateReportAction")
                                 </button>
                                 <button class="btn btn-outline-primary" @onclick="DownloadAudio">
-                                    ⬇️ Download Original Audio
+                                    ⬇️ @LanguageService.GetText("UploadAudio.DownloadAudio")
                                 </button>
                                 <button class="btn btn-outline-secondary" @onclick="ViewMyAudioFiles">
-                                    📁 View My Audio Files
+                                    📁 @LanguageService.GetText("UploadAudio.ViewMyFiles")
                                 </button>
                             </div>
                         </div>
@@ -206,37 +203,36 @@
                 
                 <div class="col-lg-4">
                     <div class="echosense-card">
-                        <h5>💡 Recording Tips</h5>
+                        <h5>💡 @LanguageService.GetText("UploadAudio.TipsTitle")</h5>
                         <ul class="list-unstyled">
-                            <li class="mb-2">🎯 <strong>Keep it quiet:</strong> Minimize background noise</li>
-                            <li class="mb-2">📍 <strong>Get close:</strong> Record as close to the source as possible</li>
-                            <li class="mb-2">⏱️ <strong>Duration:</strong> 10-30 seconds is usually enough</li>
-                            <li class="mb-2">🔊 <strong>Volume:</strong> Let the device auto-adjust levels</li>
-                            <li class="mb-2">🌙 <strong>Night noise:</strong> Special legal limits apply (22:00-06:00)</li>
+                            <li class="mb-2">🎯 <strong>@LanguageService.GetText("UploadAudio.TipQuiet")</strong></li>
+                            <li class="mb-2">📍 <strong>@LanguageService.GetText("UploadAudio.TipProximity")</strong></li>
+                            <li class="mb-2">⏱️ <strong>@LanguageService.GetText("UploadAudio.TipDuration")</strong></li>
+                            <li class="mb-2">🔊 <strong>@LanguageService.GetText("UploadAudio.TipVolume")</strong></li>
+                            <li class="mb-2">🌙 <strong>Night noise: Special legal limits apply (22:00-06:00)</strong></li>
                         </ul>
                     </div>
                     
                     <div class="echosense-card">
-                        <h5>🔍 Common Noise Types</h5>
+                        <h5>🔍 @LanguageService.GetText("UploadAudio.NoiseTypesTitle")</h5>
                         <div class="row">
                             <div class="col-6">
-                                <p>🚧 Construction</p>
-                                <p>🎵 Music</p>
-                                <p>🗣️ Voices</p>
+                                <p>🚧 @LanguageService.GetText("UploadAudio.Construction")</p>
+                                <p>🎵 @LanguageService.GetText("UploadAudio.Music")</p>
+                                <p>🗣️ @LanguageService.GetText("UploadAudio.Voices")</p>
                             </div>
                             <div class="col-6">
-                                <p>🚗 Traffic</p>
-                                <p>🐕 Dog Barking</p>
-                                <p>⚙️ Machinery</p>
+                                <p>🚗 @LanguageService.GetText("UploadAudio.Traffic")</p>
+                                <p>🐕 @LanguageService.GetText("UploadAudio.DogBarking")</p>
+                                <p>⚙️ @LanguageService.GetText("UploadAudio.Machinery")</p>
                             </div>
                         </div>
                     </div>
                     
                     <div class="echosense-card">
-                        <h5>⚖️ Legal Context</h5>
+                        <h5>⚖️ @LanguageService.GetText("UploadAudio.LegalContext")</h5>
                         <p class="small">
-                            Our AI analyzes your audio against German noise regulations (TA Lärm, BImSchG) and provides 
-                            specific guidance for tenant rights.
+                            @LanguageService.GetText("UploadAudio.LegalContextText")
                         </p>
                     </div>
                 </div>
@@ -353,10 +349,6 @@
             StateHasChanged();
         }
     }
-
-    private void HandleDragEnter() => isDragOver = true;
-    private void HandleDragLeave() => isDragOver = false;
-    private void HandleDrop() => isDragOver = false;
 
     private async Task UploadAndAnalyze()
     {

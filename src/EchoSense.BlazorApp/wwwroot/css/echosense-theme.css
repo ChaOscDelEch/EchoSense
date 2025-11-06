@@ -2,17 +2,22 @@
 
 :root {
     /* EchoSense Brand Colors */
-    --echo-primary: #2563eb;        /* Professional Blue */
-    --echo-secondary: #dc2626;       /* Alert Red */
-    --echo-success: #16a34a;         /* Success Green */
-    --echo-warning: #ea580c;         /* Warning Orange */
-    --echo-info: #0891b2;            /* Info Cyan */
-    
+    --echo-primary: #2563eb;
+    /* Professional Blue */
+    --echo-secondary: #dc2626;
+    /* Alert Red */
+    --echo-success: #16a34a;
+    /* Success Green */
+    --echo-warning: #ea580c;
+    /* Warning Orange */
+    --echo-info: #0891b2;
+    /* Info Cyan */
+
     /* German Flag Inspired Accent Colors */
     --echo-accent-black: #1f2937;
     --echo-accent-red: #dc2626;
     --echo-accent-gold: #f59e0b;
-    
+
     /* Neutral Colors */
     --echo-gray-50: #f8fafc;
     --echo-gray-100: #f1f5f9;
@@ -24,16 +29,19 @@
     --echo-gray-700: #334155;
     --echo-gray-800: #1e293b;
     --echo-gray-900: #0f172a;
-    
+
     /* Audio/Sound Themed Colors */
-    --echo-sound-low: #ecfdf5;       /* Quiet zones */
-    --echo-sound-medium: #fef3c7;    /* Medium noise */
-    --echo-sound-high: #fee2e2;      /* Loud noise */
-    
+    --echo-sound-low: #ecfdf5;
+    /* Quiet zones */
+    --echo-sound-medium: #fef3c7;
+    /* Medium noise */
+    --echo-sound-high: #fee2e2;
+    /* Loud noise */
+
     /* Typography */
     --echo-font-family: 'Segoe UI', 'Inter', system-ui, -apple-system, sans-serif;
     --echo-font-mono: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
-    
+
     /* Spacing & Layout */
     --echo-border-radius: 0.75rem;
     --echo-border-radius-lg: 1rem;
@@ -338,11 +346,11 @@ body {
 
 /* German Cultural Elements */
 .german-flag-accent {
-    background: linear-gradient(90deg, 
-        var(--echo-accent-black) 33.33%, 
-        var(--echo-secondary) 33.33%, 
-        var(--echo-secondary) 66.66%, 
-        var(--echo-accent-gold) 66.66%);
+    background: linear-gradient(90deg,
+            var(--echo-accent-black) 33.33%,
+            var(--echo-secondary) 33.33%,
+            var(--echo-secondary) 66.66%,
+            var(--echo-accent-gold) 66.66%);
     height: 4px;
     width: 100%;
 }
@@ -425,12 +433,12 @@ body {
     .echosense-main {
         padding: 1rem 0;
     }
-    
+
     .echosense-card {
         padding: 1rem;
         margin-bottom: 1rem;
     }
-    
+
     .audio-upload-zone {
         padding: 2rem 1rem;
     }
@@ -438,9 +446,12 @@ body {
 
 /* Animation for Loading States */
 @keyframes pulse {
-    0%, 100% {
+
+    0%,
+    100% {
         opacity: 1;
     }
+
     50% {
         opacity: 0.5;
     }
@@ -471,10 +482,16 @@ body {
 /* Navigation Improvements */
 .navbar-collapse {
     justify-content: space-between;
+    align-items: center;
 }
 
 .navbar-nav.me-auto {
     flex: 1;
+    align-items: center;
+}
+
+.navbar-nav.ms-auto {
+    align-items: center;
 }
 
 .nav-link {
@@ -504,27 +521,33 @@ body {
     justify-content: center;
     width: 24px;
     height: 24px;
+    line-height: 1;
 }
 
 .nav-text {
     display: inline-flex;
     align-items: center;
     font-weight: 500;
+    line-height: 1;
 }
 
 /* Ensure all nav links have consistent alignment */
 .navbar-nav .nav-link {
     display: flex !important;
     align-items: center !important;
+    justify-content: flex-start !important;
     padding: 0.5rem 1rem !important;
+    line-height: 1 !important;
 }
 
 .navbar-nav .nav-link .nav-icon {
     margin-right: 0.5rem;
+    flex-shrink: 0;
 }
 
 .navbar-nav .nav-link .nav-text {
     white-space: nowrap;
+    line-height: 1;
 }
 
 /* Language Selector */
@@ -595,47 +618,47 @@ body {
         margin-top: 1rem;
         box-shadow: var(--echo-shadow);
     }
-    
+
     .nav-link {
         margin: 0.25rem 0;
         padding: 0.75rem 1rem !important;
     }
-    
+
     .navbar-nav:last-child {
         border-top: 1px solid var(--echo-gray-200);
         padding-top: 1rem;
         margin-top: 1rem;
     }
-    
+
     /* Ensure nav text is always visible on mobile */
     .nav-text {
         display: inline-flex !important;
         visibility: visible !important;
         opacity: 1 !important;
     }
-    
+
     .nav-icon {
         display: inline-flex !important;
         visibility: visible !important;
         opacity: 1 !important;
     }
-    
+
     /* Force show all navigation elements on mobile */
     .navbar-nav .nav-item {
         display: block !important;
     }
-    
+
     .navbar-nav .nav-link {
         display: flex !important;
         align-items: center !important;
         color: var(--echo-gray-800) !important;
     }
-    
+
     .navbar-nav .nav-link:hover {
         background-color: var(--echo-gray-100) !important;
         color: var(--echo-primary) !important;
     }
-    
+
     .navbar-nav .nav-link.active {
         background-color: var(--echo-primary) !important;
         color: white !important;
