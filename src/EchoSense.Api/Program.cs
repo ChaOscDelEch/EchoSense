@@ -88,9 +88,14 @@ builder.Services.AddScoped<IFileService, FileService>();
 builder.Services.AddScoped<IAuditService, AuditService>();
 builder.Services.AddScoped<IClassificationService, ClassificationService>();
 builder.Services.AddScoped<IPdfService, PdfService>();
+builder.Services.AddScoped<IPdfReportService, PdfReportService>();
 builder.Services.AddScoped<IAiService, AiService>();
 builder.Services.AddScoped<IAudioAnalysisService, AudioAnalysisService>();
 builder.Services.AddScoped<IAudioConversionService, AudioConversionService>();
+builder.Services.AddScoped<IEmailService, EmailService>();
+// Staging / temp audio storage (ephemeral uploads)
+builder.Services.AddSingleton<ITempAudioService, TempAudioService>();
+builder.Services.AddHostedService<TempAudioCleanupService>();
 
 // CORS
 builder.Services.AddCors(options =>
@@ -132,6 +137,34 @@ using (var scope = app.Services.CreateScope())
 {
     var context = scope.ServiceProvider.GetRequiredService<EchoSenseDbContext>();
     context.Database.Migrate();
+
+    // Ensure demo user exists for unauthenticated testing
+    var demoUserId = Guid.Parse("00000000-0000-0000-0000-000000000001");
+    var demoUser = context.Users.Find(demoUserId);
+
+    if (demoUser == null)
+    {
+        demoUser = new EchoSense.Shared.Models.User
+        {
+            Id = demoUserId,
+            Name = "Demo User",
+            Email = "demo@echosense.app",
+            HashedPassword = "", // Demo user doesn't need a password
+            CreatedAt = DateTime.UtcNow,
+            IsActive = true,
+            HasConsentedToPrivacyPolicy = true,
+            HasConsentedToAiProcessing = true,
+            ConsentDate = DateTime.UtcNow,
+            AiProcessingConsentDate = DateTime.UtcNow,
+            DailyAudioUploadCount = 0,
+            LastUploadResetDate = DateTime.UtcNow
+        };
+
+        context.Users.Add(demoUser);
+        context.SaveChanges();
+
+        Console.WriteLine("✅ Demo user created: 00000000-0000-0000-0000-000000000001");
+    }
 }
 
 app.Run();

@@ -18,24 +18,25 @@
         </NavLink>
     </li>
     <li class="nav-item">
+        <NavLink class="nav-link d-flex align-items-center" href="my-audio-files">
+            <span class="nav-icon">📁</span>
+            <span class="nav-text ms-2">@LanguageService.GetText("MyAudioFiles")</span>
+        </NavLink>
+    </li>
+    <li class="nav-item">
         <NavLink class="nav-link d-flex align-items-center" href="legal-advice">
             <span class="nav-icon">⚖️</span>
             <span class="nav-text ms-2">@LanguageService.GetText("LegalAdvice")</span>
         </NavLink>
     </li>
-    <li class="nav-item">
-        <NavLink class="nav-link d-flex align-items-center" href="my-reports">
-            <span class="nav-icon">📋</span>
-            <span class="nav-text ms-2">@LanguageService.GetText("MyReports")</span>
-        </NavLink>
-    </li>
+    @* Removed My Reports and Analysis Log *@
 </ul>
 
 <ul class="navbar-nav ms-auto align-items-lg-center">
     <!-- Language Selector -->
     <li class="nav-item dropdown me-2">
-        <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" role="button" 
-           data-bs-toggle="dropdown" aria-expanded="false" id="languageDropdown">
+        <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" role="button" data-bs-toggle="dropdown"
+            aria-expanded="false" id="languageDropdown">
             <span class="language-flag me-2">
                 @(LanguageService.IsGerman ? "🇩🇪" : "🇺🇸")
             </span>
@@ -43,26 +44,28 @@
         </a>
         <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="languageDropdown">
             <li>
-                <button type="button" class="dropdown-item d-flex align-items-center @(LanguageService.IsGerman ? "active" : "")" 
-                        @onclick="@(() => SetLanguage("de"))">
+                <button type="button"
+                    class="dropdown-item d-flex align-items-center @(LanguageService.IsGerman ? "active" : "")"
+                    @onclick="@(() => SetLanguage("de"))">
                     <span class="language-flag me-2">🇩🇪</span>
                     <span>Deutsch</span>
                 </button>
             </li>
             <li>
-                <button type="button" class="dropdown-item d-flex align-items-center @(LanguageService.IsEnglish ? "active" : "")" 
-                        @onclick="@(() => SetLanguage("en"))">
+                <button type="button"
+                    class="dropdown-item d-flex align-items-center @(LanguageService.IsEnglish ? "active" : "")"
+                    @onclick="@(() => SetLanguage("en"))">
                     <span class="language-flag me-2">🇺🇸</span>
                     <span>English</span>
                 </button>
             </li>
         </ul>
     </li>
-    
+
     <!-- Account Menu -->
     <li class="nav-item dropdown">
-        <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" role="button" 
-           data-bs-toggle="dropdown" aria-expanded="false" id="accountDropdown">
+        <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" role="button" data-bs-toggle="dropdown"
+            aria-expanded="false" id="accountDropdown">
             <span class="nav-icon me-2">👤</span>
             @if (isAuthenticated && !string.IsNullOrEmpty(userName))
             {
@@ -76,11 +79,17 @@
         <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="accountDropdown">
             @if (isAuthenticated)
             {
-                <li><h6 class="dropdown-header">@userName</h6></li>
-                <li><hr class="dropdown-divider"></li>
+                <li>
+                    <h6 class="dropdown-header">@userName</h6>
+                </li>
+                <li>
+                    <hr class="dropdown-divider">
+                </li>
                 <li><a class="dropdown-item" href="profile">👤 @LanguageService.GetText("Profile")</a></li>
                 <li><a class="dropdown-item" href="settings">⚙️ @LanguageService.GetText("Settings")</a></li>
-                <li><hr class="dropdown-divider"></li>
+                <li>
+                    <hr class="dropdown-divider">
+                </li>
                 <li><a class="dropdown-item" href="logout">🚪 @LanguageService.GetText("Logout")</a></li>
             }
             else
@@ -114,7 +123,7 @@
         try
         {
             isAuthenticated = await ApiService.IsAuthenticated();
-            
+
             if (isAuthenticated)
             {
                 var user = await ApiService.GetCurrentUserAsync();
@@ -145,4 +154,3 @@
         Navigation.LocationChanged -= OnLocationChanged;
     }
 }
-

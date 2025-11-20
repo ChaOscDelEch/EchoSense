@@ -1,34 +1,68 @@
 /* EchoSense - German Tenant Noise Reporting App Theme */
 
+/* Global Bootstrap Overrides for Dark Theme */
+.card {
+    background: var(--echo-background-card) !important;
+    border: 1px solid rgba(0, 255, 159, 0.2) !important;
+    color: var(--echo-text-primary) !important;
+}
+
+.bg-white,
+.card-body {
+    background: var(--echo-background-card) !important;
+    color: var(--echo-text-primary) !important;
+}
+
+.text-muted {
+    color: var(--echo-text-muted) !important;
+}
+
 :root {
-    /* EchoSense Brand Colors */
-    --echo-primary: #2563eb;
-    /* Professional Blue */
-    --echo-secondary: #dc2626;
-    /* Alert Red */
-    --echo-success: #16a34a;
-    /* Success Green */
-    --echo-warning: #ea580c;
-    /* Warning Orange */
-    --echo-info: #0891b2;
-    /* Info Cyan */
+    /* EchoSense Brand Colors - Dark Green Theme */
+    --echo-primary: #00FF9F;
+    /* Bright Emerald Green */
+    --echo-primary-dark: #00CC7F;
+    /* Darker Emerald */
+    --echo-background-dark: #0A2F2F;
+    /* Deep Dark Green */
+    --echo-background-card: #0D3D3D;
+    /* Slightly Lighter Dark Green for cards */
+    --echo-background-light: #124545;
+    /* Even Lighter for hover states */
+    --echo-secondary: #00FFAA;
+    /* Bright Mint */
+    --echo-success: #00FF9F;
+    /* Success Green (same as primary) */
+    --echo-warning: #FFD700;
+    /* Gold for warnings */
+    --echo-danger: #FF6B6B;
+    /* Soft Red for errors */
+    --echo-info: #4ECDC4;
+    /* Cyan Info */
 
     /* German Flag Inspired Accent Colors */
     --echo-accent-black: #1f2937;
     --echo-accent-red: #dc2626;
     --echo-accent-gold: #f59e0b;
 
-    /* Neutral Colors */
+    /* Neutral Colors - Adapted for Dark Theme */
     --echo-gray-50: #f8fafc;
-    --echo-gray-100: #f1f5f9;
-    --echo-gray-200: #e2e8f0;
-    --echo-gray-300: #cbd5e1;
+    --echo-gray-100: #1a4040;
+    /* Dark for light backgrounds */
+    --echo-gray-200: #1e4f4f;
+    --echo-gray-300: #2a5a5a;
     --echo-gray-400: #94a3b8;
-    --echo-gray-500: #64748b;
-    --echo-gray-600: #475569;
-    --echo-gray-700: #334155;
-    --echo-gray-800: #1e293b;
-    --echo-gray-900: #0f172a;
+    --echo-gray-500: #cbd5e1;
+    --echo-gray-600: #e2e8f0;
+    --echo-gray-700: #f1f5f9;
+    --echo-gray-800: #f8fafc;
+    --echo-gray-900: #ffffff;
+    /* White for text on dark bg */
+
+    /* Text Colors */
+    --echo-text-primary: #ffffff;
+    --echo-text-secondary: #cbd5e1;
+    --echo-text-muted: #94a3b8;
 
     /* Audio/Sound Themed Colors */
     --echo-sound-low: #ecfdf5;
@@ -57,8 +91,8 @@
 
 body {
     font-family: var(--echo-font-family);
-    background-color: var(--echo-gray-50);
-    color: var(--echo-gray-900);
+    background-color: var(--echo-background-dark);
+    color: var(--echo-text-primary);
     line-height: 1.6;
     margin: 0;
     padding: 0;
@@ -67,10 +101,20 @@ body {
 
 /* EchoSense Navigation */
 .echosense-nav {
-    background: linear-gradient(135deg, var(--echo-primary), var(--echo-info));
-    box-shadow: var(--echo-shadow);
-    border-bottom: 3px solid var(--echo-accent-gold);
+    background: var(--echo-background-dark);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+    border-bottom: 2px solid var(--echo-primary);
     padding: 0.5rem 0;
+}
+
+.echosense-nav .container {
+    max-width: 100%;
+    padding-left: 1rem;
+    padding-right: 1rem;
+}
+
+.echosense-nav .navbar-collapse {
+    overflow: visible !important;
 }
 
 .echosense-nav .navbar-brand {
@@ -96,25 +140,27 @@ body {
 }
 
 .echosense-nav .nav-link {
-    color: rgba(255, 255, 255, 0.9) !important;
+    color: var(--echo-text-secondary) !important;
     font-weight: 500;
     transition: all 0.3s ease;
     border-radius: var(--echo-border-radius);
-    margin: 0 0.25rem;
-    padding: 0.5rem 1rem !important;
+    margin: 0 0.15rem;
+    padding: 0.5rem 0.75rem !important;
     white-space: nowrap;
+    font-size: 0.95rem;
 }
 
 .echosense-nav .nav-link:hover {
-    color: white !important;
-    background-color: rgba(255, 255, 255, 0.15);
+    color: var(--echo-primary) !important;
+    background-color: var(--echo-background-card);
     transform: translateY(-1px);
+    box-shadow: 0 0 10px rgba(0, 255, 159, 0.2);
 }
 
 .echosense-nav .nav-link.active {
-    color: white !important;
-    background-color: rgba(255, 255, 255, 0.2);
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    color: var(--echo-background-dark) !important;
+    background-color: var(--echo-primary);
+    box-shadow: 0 0 15px rgba(0, 255, 159, 0.4);
 }
 
 .echosense-nav .nav-icon {
@@ -122,12 +168,14 @@ body {
 }
 
 .echosense-nav .navbar-nav.ms-auto {
-    gap: 0.5rem;
+    gap: 0.25rem;
+    margin-left: auto !important;
 }
 
 .echosense-nav .dropdown-menu {
-    border: none;
-    box-shadow: var(--echo-shadow-lg);
+    background: var(--echo-background-card);
+    border: 1px solid rgba(0, 255, 159, 0.3);
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.5), 0 0 20px rgba(0, 255, 159, 0.2);
     border-radius: var(--echo-border-radius);
     margin-top: 0.5rem;
 }
@@ -135,10 +183,12 @@ body {
 .echosense-nav .dropdown-item {
     padding: 0.625rem 1.25rem;
     transition: all 0.2s ease;
+    color: var(--echo-text-secondary);
 }
 
 .echosense-nav .dropdown-item:hover {
-    background-color: var(--echo-gray-100);
+    background-color: var(--echo-background-light);
+    color: var(--echo-primary);
     transform: translateX(4px);
 }
 
@@ -162,18 +212,19 @@ body {
 
 /* Cards & Containers */
 .echosense-card {
-    background: white;
+    background: var(--echo-background-card);
     border-radius: var(--echo-border-radius-lg);
-    box-shadow: var(--echo-shadow);
-    border: 1px solid var(--echo-gray-200);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(0, 255, 159, 0.2);
     padding: 1.5rem;
     margin-bottom: 1.5rem;
     transition: all 0.3s ease;
 }
 
 .echosense-card:hover {
-    box-shadow: var(--echo-shadow-lg);
+    box-shadow: 0 8px 12px rgba(0, 0, 0, 0.4), 0 0 20px rgba(0, 255, 159, 0.15);
     transform: translateY(-2px);
+    border-color: rgba(0, 255, 159, 0.4);
 }
 
 .echosense-card-header {
@@ -182,13 +233,13 @@ body {
     justify-content: space-between;
     margin-bottom: 1rem;
     padding-bottom: 1rem;
-    border-bottom: 2px solid var(--echo-gray-100);
+    border-bottom: 2px solid rgba(0, 255, 159, 0.2);
 }
 
 .echosense-card-title {
     font-size: 1.25rem;
     font-weight: 600;
-    color: var(--echo-gray-800);
+    color: var(--echo-text-primary);
     margin: 0;
     display: flex;
     align-items: center;
@@ -197,24 +248,25 @@ body {
 
 /* Buttons */
 .btn-echosense-primary {
-    background: linear-gradient(135deg, var(--echo-primary), var(--echo-info));
+    background: var(--echo-primary);
     border: none;
-    color: white;
-    font-weight: 600;
+    color: var(--echo-background-dark);
+    font-weight: 700;
     border-radius: var(--echo-border-radius);
     padding: 0.75rem 1.5rem;
     transition: all 0.3s ease;
-    box-shadow: var(--echo-shadow);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3), 0 0 20px rgba(0, 255, 159, 0.3);
 }
 
 .btn-echosense-primary:hover {
     transform: translateY(-2px);
-    box-shadow: var(--echo-shadow-lg);
-    opacity: 0.9;
+    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4), 0 0 30px rgba(0, 255, 159, 0.5);
+    background: var(--echo-primary-dark);
+    color: var(--echo-background-dark);
 }
 
 .btn-echosense-secondary {
-    background: white;
+    background: var(--echo-background-card);
     border: 2px solid var(--echo-primary);
     color: var(--echo-primary);
     font-weight: 600;
@@ -225,68 +277,102 @@ body {
 
 .btn-echosense-secondary:hover {
     background: var(--echo-primary);
-    color: white;
+    color: var(--echo-background-dark);
     transform: translateY(-2px);
+    box-shadow: 0 0 20px rgba(0, 255, 159, 0.4);
 }
 
 .btn-echosense-success {
     background: var(--echo-success);
     border: none;
-    color: white;
+    color: var(--echo-background-dark);
     font-weight: 600;
     border-radius: var(--echo-border-radius);
+    box-shadow: 0 0 15px rgba(0, 255, 159, 0.3);
+}
+
+.btn-echosense-success:hover {
+    box-shadow: 0 0 25px rgba(0, 255, 159, 0.5);
 }
 
 .btn-echosense-warning {
     background: var(--echo-warning);
     border: none;
-    color: white;
+    color: var(--echo-background-dark);
     font-weight: 600;
     border-radius: var(--echo-border-radius);
 }
 
 .btn-echosense-danger {
-    background: var(--echo-secondary);
+    background: var(--echo-danger);
     border: none;
     color: white;
     font-weight: 600;
     border-radius: var(--echo-border-radius);
 }
 
+/* Outline Button Styles for Dark Theme */
+.btn-outline-secondary {
+    background: transparent;
+    border: 2px solid rgba(0, 255, 159, 0.4);
+    color: var(--echo-text-secondary);
+    font-weight: 600;
+    border-radius: var(--echo-border-radius);
+    padding: 0.75rem 1.5rem;
+    transition: all 0.3s ease;
+}
+
+.btn-outline-secondary:hover {
+    background: var(--echo-background-light);
+    border-color: var(--echo-primary);
+    color: var(--echo-primary);
+    box-shadow: 0 0 15px rgba(0, 255, 159, 0.3);
+}
+
+.btn-outline-secondary:focus {
+    box-shadow: 0 0 0 0.2rem rgba(0, 255, 159, 0.25);
+}
+
 /* Form Controls */
 .form-control-echosense {
-    border: 2px solid var(--echo-gray-300);
+    background: var(--echo-background-card);
+    border: 2px solid rgba(0, 255, 159, 0.3);
     border-radius: var(--echo-border-radius);
     padding: 0.75rem;
     font-size: 1rem;
+    color: var(--echo-text-primary);
     transition: all 0.3s ease;
 }
 
 .form-control-echosense:focus {
+    background: var(--echo-background-light);
     border-color: var(--echo-primary);
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    box-shadow: 0 0 0 3px rgba(0, 255, 159, 0.2), 0 0 20px rgba(0, 255, 159, 0.3);
     outline: none;
+    color: var(--echo-text-primary);
 }
 
 /* Audio Upload Zone */
 .audio-upload-zone {
-    border: 3px dashed var(--echo-gray-300);
+    border: 3px dashed rgba(0, 255, 159, 0.3);
     border-radius: var(--echo-border-radius-lg);
     padding: 3rem;
     text-align: center;
-    background: var(--echo-gray-50);
+    background: var(--echo-background-card);
     transition: all 0.3s ease;
     cursor: pointer;
 }
 
 .audio-upload-zone:hover {
     border-color: var(--echo-primary);
-    background: rgba(37, 99, 235, 0.05);
+    background: var(--echo-background-light);
+    box-shadow: 0 0 30px rgba(0, 255, 159, 0.2);
 }
 
 .audio-upload-zone.dragover {
-    border-color: var(--echo-success);
-    background: rgba(22, 163, 74, 0.1);
+    border-color: var(--echo-primary);
+    background: var(--echo-background-light);
+    box-shadow: 0 0 40px rgba(0, 255, 159, 0.4);
 }
 
 /* Noise Level Indicators */
@@ -320,39 +406,119 @@ body {
 /* Progress Bars */
 .progress-echosense {
     height: 12px;
-    background: var(--echo-gray-200);
+    background: var(--echo-background-card);
     border-radius: var(--echo-border-radius);
     overflow: hidden;
+    border: 1px solid rgba(0, 255, 159, 0.2);
 }
 
 .progress-echosense .progress-bar {
-    background: linear-gradient(90deg, var(--echo-primary), var(--echo-info));
+    background: linear-gradient(90deg, var(--echo-primary), var(--echo-secondary));
+    box-shadow: 0 0 10px rgba(0, 255, 159, 0.5);
     transition: width 0.3s ease;
 }
 
 /* Legal Advice Sections */
 .legal-advice-section {
-    background: linear-gradient(135deg, rgba(37, 99, 235, 0.05), rgba(8, 145, 178, 0.05));
+    background: var(--echo-background-card);
     border-left: 4px solid var(--echo-primary);
     border-radius: var(--echo-border-radius);
     padding: 1.5rem;
     margin: 1rem 0;
+    box-shadow: 0 0 15px rgba(0, 255, 159, 0.1);
 }
 
 .legal-advice-urgent {
-    background: linear-gradient(135deg, rgba(220, 38, 38, 0.05), rgba(234, 88, 12, 0.05));
-    border-left-color: var(--echo-secondary);
+    background: var(--echo-background-card);
+    border-left-color: var(--echo-danger);
+    box-shadow: 0 0 15px rgba(255, 107, 107, 0.1);
 }
 
 /* German Cultural Elements */
 .german-flag-accent {
     background: linear-gradient(90deg,
             var(--echo-accent-black) 33.33%,
-            var(--echo-secondary) 33.33%,
-            var(--echo-secondary) 66.66%,
+            var(--echo-accent-red) 33.33%,
+            var(--echo-accent-red) 66.66%,
             var(--echo-accent-gold) 66.66%);
     height: 4px;
     width: 100%;
+}
+
+/* Tables for Dark Theme */
+.table {
+    color: var(--echo-text-primary);
+    border-color: rgba(0, 255, 159, 0.2);
+}
+
+.table thead th {
+    background: var(--echo-background-light);
+    color: var(--echo-primary);
+    border-color: rgba(0, 255, 159, 0.3);
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 0.875rem;
+    letter-spacing: 0.5px;
+}
+
+.table tbody tr {
+    border-color: rgba(0, 255, 159, 0.15);
+    transition: all 0.3s ease;
+}
+
+.table tbody tr:hover {
+    background: var(--echo-background-light);
+    box-shadow: 0 0 15px rgba(0, 255, 159, 0.1);
+}
+
+.table tbody td {
+    border-color: rgba(0, 255, 159, 0.15);
+    vertical-align: middle;
+}
+
+.table-active {
+    background: var(--echo-background-light) !important;
+}
+
+.table-hover tbody tr:hover {
+    background: var(--echo-background-light);
+}
+
+/* Bootstrap Badges for Dark Theme */
+.badge {
+    font-weight: 600;
+    padding: 0.35rem 0.65rem;
+    border-radius: 0.25rem;
+}
+
+.bg-info,
+.badge.bg-info {
+    background-color: var(--echo-info) !important;
+    color: var(--echo-background-dark) !important;
+}
+
+.bg-success,
+.badge.bg-success {
+    background-color: var(--echo-success) !important;
+    color: var(--echo-background-dark) !important;
+}
+
+.bg-warning,
+.badge.bg-warning {
+    background-color: var(--echo-warning) !important;
+    color: var(--echo-background-dark) !important;
+}
+
+.bg-danger,
+.badge.bg-danger {
+    background-color: var(--echo-danger) !important;
+    color: white !important;
+}
+
+.bg-primary,
+.badge.bg-primary {
+    background-color: var(--echo-primary) !important;
+    color: var(--echo-background-dark) !important;
 }
 
 /* Status Badges */
@@ -363,6 +529,45 @@ body {
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.025em;
+}
+
+/* Alerts for Dark Theme */
+.alert {
+    border-radius: var(--echo-border-radius);
+    border: 1px solid;
+}
+
+.alert-success {
+    background-color: rgba(0, 255, 159, 0.15);
+    border-color: var(--echo-success);
+    color: var(--echo-text-primary);
+}
+
+.alert-danger {
+    background-color: rgba(255, 107, 107, 0.15);
+    border-color: var(--echo-danger);
+    color: var(--echo-text-primary);
+}
+
+.alert-warning {
+    background-color: rgba(255, 215, 0, 0.15);
+    border-color: var(--echo-warning);
+    color: var(--echo-text-primary);
+}
+
+.alert-info {
+    background-color: rgba(78, 205, 196, 0.15);
+    border-color: var(--echo-info);
+    color: var(--echo-text-primary);
+}
+
+.btn-close {
+    filter: invert(1);
+    opacity: 0.7;
+}
+
+.btn-close:hover {
+    opacity: 1;
 }
 
 .status-submitted {
@@ -421,11 +626,11 @@ body {
 
 /* Footer */
 .echosense-footer {
-    background: var(--echo-gray-800);
-    color: var(--echo-gray-200);
+    background: var(--echo-background-dark);
+    color: var(--echo-text-secondary);
     padding: 2rem 0;
     margin-top: 3rem;
-    border-top: 3px solid var(--echo-accent-gold);
+    border-top: 2px solid var(--echo-primary);
 }
 
 /* Responsive Design */
@@ -467,16 +672,17 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-    background: var(--echo-gray-100);
+    background: var(--echo-background-card);
 }
 
 ::-webkit-scrollbar-thumb {
-    background: var(--echo-gray-400);
+    background: var(--echo-primary);
     border-radius: var(--echo-border-radius);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-    background: var(--echo-gray-500);
+    background: var(--echo-primary-dark);
+    box-shadow: 0 0 10px rgba(0, 255, 159, 0.5);
 }
 
 /* Navigation Improvements */
@@ -488,10 +694,14 @@ body {
 .navbar-nav.me-auto {
     flex: 1;
     align-items: center;
+    flex-wrap: wrap;
+    gap: 0.25rem;
 }
 
 .navbar-nav.ms-auto {
     align-items: center;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
 }
 
 .nav-link {
@@ -522,13 +732,15 @@ body {
     width: 24px;
     height: 24px;
     line-height: 1;
+    vertical-align: middle;
 }
 
 .nav-text {
     display: inline-flex;
     align-items: center;
     font-weight: 500;
-    line-height: 1;
+    line-height: 1.2;
+    vertical-align: middle;
 }
 
 /* Ensure all nav links have consistent alignment */
@@ -537,17 +749,19 @@ body {
     align-items: center !important;
     justify-content: flex-start !important;
     padding: 0.5rem 1rem !important;
-    line-height: 1 !important;
+    line-height: 1.2 !important;
+    gap: 0.5rem;
 }
 
 .navbar-nav .nav-link .nav-icon {
-    margin-right: 0.5rem;
     flex-shrink: 0;
+    margin: 0;
 }
 
 .navbar-nav .nav-link .nav-text {
     white-space: nowrap;
-    line-height: 1;
+    line-height: 1.2;
+    margin: 0;
 }
 
 /* Language Selector */
@@ -562,11 +776,12 @@ body {
 
 .dropdown-item.active {
     background-color: var(--echo-primary);
-    color: white;
+    color: var(--echo-background-dark);
 }
 
 .dropdown-item:hover {
-    background-color: var(--echo-gray-100);
+    background-color: var(--echo-background-light);
+    color: var(--echo-primary);
 }
 
 .dropdown-item.active:hover {
@@ -579,11 +794,13 @@ body {
     border: 1px solid transparent;
     border-radius: 0.375rem;
     padding: 0.5rem 1rem;
+    color: var(--echo-text-secondary);
 }
 
 .nav-item.dropdown .nav-link.dropdown-toggle:hover {
-    border-color: var(--echo-gray-300);
-    background-color: var(--echo-gray-100);
+    border-color: rgba(0, 255, 159, 0.3);
+    background-color: var(--echo-background-light);
+    color: var(--echo-primary);
 }
 
 /* Navbar Brand Improvements */
@@ -593,6 +810,19 @@ body {
     display: flex;
     align-items: center;
     gap: 0.5rem;
+    padding: 0.5rem 0;
+}
+
+.echosense-logo {
+    height: 50px;
+    width: auto;
+    transition: all 0.3s ease;
+    filter: drop-shadow(0 0 10px rgba(0, 255, 159, 0.3));
+}
+
+.echosense-logo:hover {
+    filter: drop-shadow(0 0 20px rgba(0, 255, 159, 0.6));
+    transform: scale(1.05);
 }
 
 /* Navbar Toggler */
@@ -612,11 +842,12 @@ body {
 /* Mobile Navigation Improvements */
 @media (max-width: 991.98px) {
     .navbar-collapse {
-        background: white;
+        background: var(--echo-background-card);
         border-radius: var(--echo-border-radius);
         padding: 1rem;
         margin-top: 1rem;
-        box-shadow: var(--echo-shadow);
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        border: 1px solid rgba(0, 255, 159, 0.2);
     }
 
     .nav-link {
@@ -625,7 +856,7 @@ body {
     }
 
     .navbar-nav:last-child {
-        border-top: 1px solid var(--echo-gray-200);
+        border-top: 1px solid rgba(0, 255, 159, 0.2);
         padding-top: 1rem;
         margin-top: 1rem;
     }
@@ -651,16 +882,95 @@ body {
     .navbar-nav .nav-link {
         display: flex !important;
         align-items: center !important;
-        color: var(--echo-gray-800) !important;
+        color: var(--echo-text-secondary) !important;
     }
 
     .navbar-nav .nav-link:hover {
-        background-color: var(--echo-gray-100) !important;
+        background-color: var(--echo-background-light) !important;
         color: var(--echo-primary) !important;
     }
 
     .navbar-nav .nav-link.active {
         background-color: var(--echo-primary) !important;
-        color: white !important;
+        color: var(--echo-background-dark) !important;
+    }
+
+    /* Fix content overflow on mobile */
+    .echosense-main {
+        padding: 1rem 0.5rem !important;
+    }
+
+    .echosense-main .container {
+        padding-left: 0.5rem !important;
+        padding-right: 0.5rem !important;
+        max-width: 100% !important;
+    }
+
+    .echosense-card {
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        border-radius: 0.5rem !important;
+    }
+
+    /* Force text wrapping on all elements */
+    .echosense-card-body,
+    .message-content,
+    .analysis-content {
+        word-wrap: break-word !important;
+        word-break: break-word !important;
+        overflow-wrap: break-word !important;
+        max-width: 100% !important;
+        overflow-x: hidden !important;
+    }
+
+    /* Fix pre-formatted text on mobile */
+    pre {
+        white-space: pre-wrap !important;
+        word-wrap: break-word !important;
+        overflow-x: auto !important;
+        max-width: 100% !important;
+    }
+}
+
+/* ==========================================
+   NAVBAR OVERFLOW FIXES - Desktop
+   ========================================== */
+
+/* Tablet/smaller desktop responsive - prevent navbar overflow */
+@media (min-width: 992px) and (max-width: 1400px) {
+    .echosense-nav .nav-link {
+        padding: 0.5rem 0.6rem !important;
+        font-size: 0.9rem !important;
+        margin: 0 0.1rem !important;
+    }
+
+    .echosense-nav .nav-text {
+        font-size: 0.9rem !important;
+    }
+
+    .echosense-nav .navbar-nav.ms-auto .nav-link {
+        padding: 0.5rem 0.65rem !important;
+    }
+
+    .echosense-nav .navbar-brand {
+        font-size: 1.3rem !important;
+    }
+
+    .echosense-logo {
+        width: 32px !important;
+        height: 32px !important;
+        font-size: 1.1rem !important;
+    }
+
+    /* Allow navigation items to wrap if needed */
+    .navbar-nav.me-auto {
+        flex-wrap: wrap !important;
+        gap: 0.25rem !important;
+    }
+
+    /* Prevent right-side items from wrapping */
+    .navbar-nav.ms-auto {
+        flex-wrap: nowrap !important;
+        flex-shrink: 0 !important;
     }
 }

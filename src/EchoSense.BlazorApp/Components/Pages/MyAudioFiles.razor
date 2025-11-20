@@ -1,0 +1,642 @@
+@page "/my-audio-files"
+@using EchoSense.Shared.DTOs.Audio
+@using EchoSense.BlazorApp.Services
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@inject IJSRuntime JSRuntime
+@inject ILanguageService LanguageService
+@inject IApiService ApiService
+@implements IDisposable
+
+<div class="row">
+    <div class="col-12">
+        <div class="echosense-card mb-4">
+            <div class="echosense-card-header">
+                <h1 class="echosense-card-title">📁 @LanguageService.GetText("AudioFiles.Title")</h1>
+                <p class="text-muted">@LanguageService.GetText("AudioFiles.Description")</p>
+            </div>
+
+            @if (!string.IsNullOrEmpty(statusMessage))
+            {
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    @statusMessage
+                    <button type="button" class="btn-close" @onclick="() => statusMessage = null"></button>
+                </div>
+            }
+
+            @if (!string.IsNullOrEmpty(errorMessage))
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    @errorMessage
+                    <button type="button" class="btn-close" @onclick="() => errorMessage = null"></button>
+                </div>
+            }
+
+            @if (isLoading)
+            {
+                <div class="text-center py-5">
+                    <div class="spinner-border echosense-spinner" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="text-muted mt-3">@LanguageService.GetText("Loading")...</p>
+                </div>
+            }
+            else if (audioFiles == null || !audioFiles.Any())
+            {
+                <div class="text-center py-5">
+                    <div class="mb-4" style="font-size: 4rem;">📂</div>
+                    <h4>@LanguageService.GetText("AudioFiles.NoFiles")</h4>
+                    <p class="text-muted mb-4">@LanguageService.GetText("AudioFiles.NoFilesDetails")</p>
+                    <a href="/upload-audio" class="btn btn-echosense-primary">
+                        🎵 @LanguageService.GetText("UploadAudio")
+                    </a>
+                </div>
+            }
+            else
+            {
+                <!-- Desktop Table -->
+                <div class="table-responsive d-none d-lg-block">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>@LanguageService.GetText("UploadAudio.FileName")</th>
+                                <th>@LanguageService.GetText("AudioFiles.Classification")</th>
+                                <th>@LanguageService.GetText("UploadAudio.Confidence")</th>
+                                <th>@LanguageService.GetText("AudioFiles.UploadedOn")</th>
+                                <th>@LanguageService.GetText("AudioFiles.FileSize")</th>
+                                <th>@LanguageService.GetText("AudioFiles.Actions")</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var file in audioFiles)
+                            {
+                                var isExpanded = expandedRows.Contains(file.Id);
+
+                                <tr style="cursor: pointer;" @onclick="() => ToggleRow(file.Id)">
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <span class="me-2">@(isExpanded ? "📂" : "📁")</span>
+                                            <span class="me-2">@GetFileIcon(file.FileType)</span>
+                                            <div>
+                                                <div>@file.FileName</div>
+                                                @if (!string.IsNullOrEmpty(file.Location))
+                                                {
+                                                    <small class="text-muted">📍 @file.Location</small>
+                                                }
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        @if (file.MlClassification != null)
+                                        {
+                                            <span class="badge bg-info">
+                                                @GetNoiseIcon(file.MlClassification.NoiseType)
+                                                @LanguageService.GetText($"NoiseType.{file.MlClassification.NoiseType}")
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">-</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (file.MlClassification != null)
+                                        {
+                                            var confidence = file.MlClassification.Confidence * 100;
+                                            var badgeClass = confidence > 75 ? "bg-success" : "bg-warning";
+                                            <span class="badge @badgeClass">@confidence.ToString("F1")%</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">-</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <small>@file.UploadedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</small>
+                                    </td>
+                                    <td>
+                                        <small>@FormatFileSize(file.FileSizeBytes)</small>
+                                    </td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            <button type="button" class="btn btn-sm btn-echosense-secondary"
+                                                @onclick="() => DownloadFile(file.Id)" @onclick:stopPropagation="true"
+                                                title="@LanguageService.GetText("AudioFiles.Download")">
+                                                💾
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-echosense-primary"
+                                                @onclick="() => ReanalyzeFile(file.Id)" @onclick:stopPropagation="true"
+                                                disabled="@(reanalyzingFileId == file.Id)"
+                                                title="@LanguageService.GetText("AudioFiles.Reanalyze")">
+                                                @if (reanalyzingFileId == file.Id)
+                                                {
+                                                    <span class="spinner-border spinner-border-sm" role="status"
+                                                        aria-hidden="true"></span>
+                                                }
+                                                else
+                                                {
+                                                    <span>🔄</span>
+                                                }
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-danger"
+                                                @onclick="() => ConfirmDelete(file.Id, file.FileName)"
+                                                @onclick:stopPropagation="true"
+                                                title="@LanguageService.GetText("AudioFiles.Delete")">
+                                                🗑️
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+
+                                @* Expandable row content *@
+                                                @if (isExpanded && file.AiConversation != null)
+                                {
+                                    <tr class="expand-row">
+                                        <td colspan="6" class="p-0">
+                                            <div class="expand-content"
+                                                style="@(isExpanded ? "max-height: 1000px;" : "max-height: 0;")">
+                                                <div class="p-4 border-top" style="background: var(--echo-background-card);">
+                                                    <h5 class="mb-3" style="color: var(--echo-primary);">🤖 AI Analysis</h5>
+
+                                                    @* Context Information *@
+                                                                            <div class="row mb-3">
+                                                        <div class="col-md-4">
+                                                            <small class="text-muted">📍 Location:</small>
+                                                            <div>@(file.Location ?? "-")</div>
+                                                        </div>
+                                                        <div class="col-md-4">
+                                                            <small class="text-muted">📅 Incident Time:</small>
+                                                            <div>@(file.IncidentTime?.ToString("dd.MM.yyyy HH:mm") ?? "-")</div>
+                                                        </div>
+                                                        <div class="col-md-4">
+                                                            <small class="text-muted">🏢 Model:</small>
+                                                            <div>@file.AiConversation.ModelUsed</div>
+                                                        </div>
+                                                    </div>
+
+                                                    @* Conversation History *@
+                                                                            <div class="conversation-history">
+                                                        <h6 class="mb-2">💬 Analysis History (@file.AiConversation.Messages.Count
+                                                            messages)</h6>
+                                                        @foreach (var message in file.AiConversation.Messages.OrderBy(m =>
+                                                                                                    m.Timestamp))
+                                                        {
+                                                            <div class="message-card mb-3 p-3 rounded border"
+                                                                style="background: var(--echo-background-light); border-color: rgba(0, 255, 159, 0.2) !important;">
+                                                                <div
+                                                                    class="d-flex justify-content-between align-items-start mb-2 flex-wrap gap-2">
+                                                                    <div>
+                                                                        <span class="badge bg-secondary">@message.Role</span>
+                                                                        <small class="text-muted ms-2">
+                                                                            @message.Timestamp.ToLocalTime().ToString("dd.MM.yyyy HH:mm:ss")
+                                                                        </small>
+                                                                    </div>
+                                                                    <small class="text-muted">🪙 @message.TokensUsed tokens</small>
+                                                                </div>
+                                                                <div class="message-content">
+                                                                    @message.Content
+                                                                </div>
+                                                            </div>
+                                                        }
+                                                    </div>
+
+                                                    @* Quick Actions *@
+                                                                            <div class="mt-3">
+                                                        @* Chat button removed *@
+                                                                    <button class="btn btn-sm btn-echosense-secondary"
+                                                            @onclick="() => ViewLegalAdvice(file.Id)">
+                                                            💼 @LanguageService.GetText("AudioFiles.ViewLegalAdvice")
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Mobile Card Layout -->
+                <div class="d-lg-none">
+                    @foreach (var file in audioFiles)
+                    {
+                        <div class="card mb-3">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <div class="flex-grow-1" style="min-width: 0;">
+                                        <h6 class="card-title mb-1 text-truncate">@GetFileIcon(file.FileType) @file.FileName
+                                        </h6>
+                                        <div class="small text-muted">
+                                            <strong>@LanguageService.GetText("AudioFiles.FileSize"):
+                                            </strong>@FormatFileSize(file.FileSizeBytes)
+                                        </div>
+                                        @if (!string.IsNullOrEmpty(file.Location))
+                                        {
+                                            <br />
+
+                                            <small class="text-muted">📍 @file.Location</small>
+                                        }
+                                    </div>
+                                </div>
+                                <div class="mb-2">
+                                    @if (file.MlClassification != null)
+                                    {
+                                        <span class="badge bg-info me-2">
+                                            @GetNoiseIcon(file.MlClassification.NoiseType)
+                                            @LanguageService.GetText($"NoiseType.{file.MlClassification.NoiseType}")
+                                        </span>
+                                        <span class="badge bg-success">@($"{file.MlClassification.Confidence:P1}")</span>
+                                    }
+                                </div>
+                                <div class="small text-muted mb-2">
+                                    <strong>@LanguageService.GetText("AudioFiles.UploadedOn"):
+                                    </strong>@file.UploadedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
+                                </div>
+
+                                @if (file.HasAiAnalysis && file.AiConversation != null)
+                                {
+                                    <div class="mt-3 p-3 rounded"
+                                        style="max-width: 100%; overflow: hidden; background: var(--echo-background-light); border: 1px solid rgba(0, 255, 159, 0.2);">
+                                        <h6 style="color: var(--echo-primary);">🤖 @LanguageService.GetText("AudioFiles.AIAnalysis")
+                                        </h6>
+                                        @foreach (var message in file.AiConversation.Messages.OrderBy(m => m.Timestamp).TakeLast(3))
+                                        {
+                                            <div class="mb-2" style="word-wrap: break-word; overflow-wrap: break-word;">
+                                                <div class="d-flex align-items-center mb-1">
+                                                    <span
+                                                        class="badge @(message.Role == "system" ? "bg-secondary" : "bg-primary") me-2">@message.Role</span>
+                                                    <small class="text-muted">@message.Timestamp.ToLocalTime().ToString("HH:mm")</small>
+                                                </div>
+                                                <div
+                                                    style="white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word; max-width: 100%;">
+                                                    @message.Content
+                                                </div>
+                                            </div>
+                                        }
+                                        <!-- Inline actions removed to avoid duplication; use Actions footer below -->
+                                    </div>
+                                }
+
+                                <!-- Always-visible Actions footer on mobile -->
+                                <div class="mt-3 pt-2 border-top">
+                                    <div class="small text-muted mb-2">
+                                        <strong>@LanguageService.GetText("AudioFiles.Actions")</strong>
+                                    </div>
+                                    <div class="d-flex flex-wrap gap-2">
+                                        <button class="btn btn-sm btn-outline-secondary"
+                                            @onclick="() => DownloadFile(file.Id)">⬇️
+                                            @LanguageService.GetText("AudioFiles.Download")</button>
+                                        <button class="btn btn-sm btn-secondary" @onclick="() => ViewLegalAdvice(file.Id)">
+                                            💼 @LanguageService.GetText("AudioFiles.ViewLegalAdvice")
+                                        </button>
+                                        @* Mobile chat button removed *@
+                                            </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private List<AudioFileDto>? audioFiles;
+    private bool isLoading = true;
+    private Guid? reanalyzingFileId = null;
+    private Guid? creatingReport = null;
+    private string? statusMessage = null;
+    private string? errorMessage = null;
+    private HashSet<Guid> expandedRows = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LanguageService.GetLanguageAsync();
+        LanguageService.OnLanguageChanged += StateHasChanged;
+        await LoadAudioFiles();
+    }
+
+    private async Task LoadAudioFiles()
+    {
+        try
+        {
+            isLoading = true;
+            var response = await Http.GetAsync("http://localhost:5000/api/audio");
+
+            if (response.IsSuccessStatusCode)
+            {
+                var listResponse = await response.Content.ReadFromJsonAsync<AudioFileListResponse>();
+                audioFiles = listResponse?.Files ?? new List<AudioFileDto>();
+            }
+            else
+            {
+                var errorText = await response.Content.ReadAsStringAsync();
+                Console.WriteLine($"Error loading audio files. Status: {response.StatusCode}, Response: {errorText}");
+                audioFiles = new List<AudioFileDto>();
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading audio files: {ex.Message}");
+            audioFiles = new List<AudioFileDto>();
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private void DownloadFile(Guid fileId)
+    {
+        // Use the API base address for download
+        Navigation.NavigateTo($"http://localhost:5000/api/audio/{fileId}/download", forceLoad: true);
+    }
+
+    private async Task ReanalyzeFile(Guid fileId)
+    {
+        try
+        {
+            reanalyzingFileId = fileId;
+            statusMessage = null;
+            errorMessage = null;
+            StateHasChanged();
+
+            Console.WriteLine($"🔄 Starting re-analysis for file: {fileId}");
+
+            // Send language preference with re-analyze request
+            var requestBody = new
+            {
+                newContext = new
+                {
+                    preferredLanguage = LanguageService.CurrentLanguage
+                }
+            };
+
+            var response = await Http.PostAsJsonAsync($"http://localhost:5000/api/audio/{fileId}/re-analyze", requestBody);
+
+            Console.WriteLine($"📡 Response status: {response.StatusCode}");
+
+            if (response.IsSuccessStatusCode)
+            {
+                statusMessage = "✅ Re-analysis completed successfully!";
+                Console.WriteLine("✅ Re-analysis succeeded, refreshing list...");
+                await LoadAudioFiles(); // Refresh the list
+
+                // Clear success message after 3 seconds
+                await Task.Delay(3000);
+                statusMessage = null;
+            }
+            else
+            {
+                var errorText = await response.Content.ReadAsStringAsync();
+                errorMessage = $"❌ Re-analysis failed: {response.StatusCode}";
+                Console.WriteLine($"❌ Error re-analyzing file. Status: {response.StatusCode}, Response: {errorText}");
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"❌ Error: {ex.Message}";
+            Console.WriteLine($"❌ Exception during re-analysis: {ex.Message}");
+            Console.WriteLine($"Stack trace: {ex.StackTrace}");
+        }
+        finally
+        {
+            reanalyzingFileId = null;
+            StateHasChanged();
+        }
+    }
+
+    private async Task ConfirmDelete(Guid fileId, string fileName)
+    {
+        var confirmed = await JSRuntime.InvokeAsync<bool>("confirm",
+        LanguageService.GetText("AudioFiles.ConfirmDelete"));
+
+        if (confirmed)
+        {
+            await DeleteFile(fileId);
+        }
+    }
+
+    private async Task DeleteFile(Guid fileId)
+    {
+        try
+        {
+            var response = await Http.DeleteAsync($"http://localhost:5000/api/audio/{fileId}");
+
+            if (response.IsSuccessStatusCode)
+            {
+                await LoadAudioFiles(); // Refresh the list
+            }
+            else
+            {
+                var errorText = await response.Content.ReadAsStringAsync();
+                Console.WriteLine($"Error deleting file. Status: {response.StatusCode}, Response: {errorText}");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error deleting file: {ex.Message}");
+        }
+    }
+
+    private string FormatFileSize(long bytes)
+    {
+        string[] sizes = { "B", "KB", "MB", "GB" };
+        double len = bytes;
+        int order = 0;
+        while (len >= 1024 && order < sizes.Length - 1)
+        {
+            order++;
+            len = len / 1024;
+        }
+        return $"{len:0.##} {sizes[order]}";
+    }
+
+    private string GetFileIcon(string fileType)
+    {
+        return fileType.ToLower() switch
+        {
+            "wav" => "🎵",
+            "mp3" => "🎵",
+            "m4a" => "🎵",
+            "ogg" => "🎵",
+            "flac" => "🎵",
+            _ => "📄"
+        };
+    }
+
+    private string GetNoiseIcon(string noiseType)
+    {
+        return noiseType.ToLower() switch
+        {
+            "construction" => "🏗️",
+            "music" => "🎵",
+            "traffic" => "🚗",
+            "barking" => "🐕",
+            "machinery" => "⚙️",
+            "voices" => "🗣️",
+            _ => "🔊"
+        };
+    }
+
+    private void ToggleRow(Guid fileId)
+    {
+        if (expandedRows.Contains(fileId))
+        {
+            expandedRows.Remove(fileId);
+        }
+        else
+        {
+            expandedRows.Add(fileId);
+        }
+    }
+
+    private void ViewLegalAdvice(Guid audioFileId)
+    {
+        Navigation.NavigateTo("/legal-advice");
+    }
+
+    private async Task CreatePdfReport_Removed(Guid audioFileId, string fileName)
+    {
+        // Method removed - users now navigate to Legal Advice page
+        try
+        {
+            creatingReport = audioFileId;
+            errorMessage = null;
+            statusMessage = null;
+            StateHasChanged();
+
+            Console.WriteLine($"📄 Creating PDF report for audio file: {audioFileId}");
+
+            var language = LanguageService.CurrentLanguage;
+            Console.WriteLine($"🌐 Using language: {language}");
+
+            var pdfBytes = await ApiService.DownloadAudioReportPdfAsync(audioFileId, language);
+
+            if (pdfBytes != null && pdfBytes.Length > 0)
+            {
+                Console.WriteLine($"✅ PDF generated successfully. Size: {pdfBytes.Length} bytes");
+
+                var timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+                var pdfFileName = $"EchoSense_Report_{Path.GetFileNameWithoutExtension(fileName)}_{timestamp}.pdf";
+
+                // Trigger download in browser
+                await JSRuntime.InvokeVoidAsync("downloadFile", pdfFileName, Convert.ToBase64String(pdfBytes), "application/pdf");
+
+                // Show success message
+                statusMessage = LanguageService.CurrentLanguage == "de"
+                                                    ? "✅ PDF-Bericht erfolgreich erstellt!"
+                                                    : "✅ PDF report created successfully!";
+
+                // Clear message after 3 seconds
+                await Task.Delay(3000);
+                statusMessage = null;
+            }
+            else
+            {
+                Console.WriteLine("❌ PDF generation returned null or empty bytes");
+                errorMessage = LanguageService.CurrentLanguage == "de"
+                                                    ? "❌ Fehler beim Erstellen des PDFs - Keine Daten erhalten"
+                                                    : "❌ Error creating PDF report - No data received";
+            }
+        }
+        catch (HttpRequestException httpEx)
+        {
+            Console.WriteLine($"❌ HTTP Error creating PDF report: {httpEx.Message}");
+            Console.WriteLine($"Stack trace: {httpEx.StackTrace}");
+            errorMessage = LanguageService.CurrentLanguage == "de"
+                                        ? $"❌ Verbindungsfehler: Kann API nicht erreichen. Ist der Server gestartet?"
+            : $"❌ Connection error: Cannot reach API. Is the server running?";
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"❌ Error creating PDF report: {ex.Message}");
+            Console.WriteLine($"Exception type: {ex.GetType().Name}");
+            Console.WriteLine($"Stack trace: {ex.StackTrace}");
+            errorMessage = LanguageService.CurrentLanguage == "de"
+                                        ? $"❌ Fehler: {ex.Message}"
+            : $"❌ Error: {ex.Message}";
+        }
+        finally
+        {
+            creatingReport = null;
+            StateHasChanged();
+        }
+    }
+
+    // Chat feature removed
+
+    public void Dispose()
+    {
+        LanguageService.OnLanguageChanged -= StateHasChanged;
+    }
+}
+
+<style>
+    .expand-row {
+        background-color: #f8f9fa;
+    }
+
+    .expand-content {
+        overflow: hidden;
+        transition: max-height 0.3s ease-in-out;
+    }
+
+    .message-card {
+        transition: box-shadow 0.2s;
+    }
+
+    .message-card:hover {
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .conversation-history {
+        max-height: 500px;
+        overflow-y: auto;
+    }
+
+    .message-content {
+        white-space: pre-wrap;
+        word-wrap: break-word;
+        word-break: break-word;
+        overflow-wrap: break-word;
+        max-width: 100%;
+        text-align: left;
+        color: var(--echo-primary);
+    }
+
+    tr[style*="cursor: pointer"]:hover {
+        background-color: rgba(0, 255, 159, 0.1);
+    }
+
+    @@media (max-width: 768px) {
+        .expand-content {
+            font-size: 0.9rem;
+        }
+
+        .message-card {
+            padding: 0.75rem !important;
+        }
+
+        .message-content {
+            font-size: 0.875rem;
+            line-height: 1.5;
+        }
+
+        .conversation-history {
+            max-height: 400px;
+        }
+
+        .btn-group {
+            flex-direction: column;
+        }
+
+        .btn-group .btn {
+            border-radius: 0.25rem !important;
+            margin-bottom: 0.25rem;
+        }
+    }
+</style>

@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using Blazored.LocalStorage;
 using EchoSense.Shared.DTOs;
+using EchoSense.Shared.DTOs.Audio;
 using EchoSense.Shared.Models;
 
 namespace EchoSense.BlazorApp.Services;
@@ -20,6 +21,8 @@ public interface IApiService
     Task<bool> UpdateReportAsync(int id, UpdateReportRequest request);
     Task<bool> DeleteReportAsync(int id);
     Task<UserProfileResponse?> GetCurrentUserAsync();
+    Task<AudioFileListResponse?> GetAudioFilesAsync(int page = 1, int pageSize = 20);
+    Task<byte[]?> DownloadAudioReportPdfAsync(Guid audioFileId, string language = "de");
 }
 
 public class ApiService : IApiService
@@ -55,7 +58,7 @@ public class ApiService : IApiService
         try
         {
             var response = await _httpClient.PostAsJsonAsync("auth/login", request);
-            
+
             if (response.IsSuccessStatusCode)
             {
                 var result = await response.Content.ReadFromJsonAsync<AuthResponse>();
@@ -66,7 +69,7 @@ public class ApiService : IApiService
                     return result.AccessToken;
                 }
             }
-            
+
             return null;
         }
         catch (Exception ex)
@@ -84,12 +87,12 @@ public class ApiService : IApiService
             if (!string.IsNullOrEmpty(token))
             {
                 SetAuthorizationHeader(token);
-                
+
                 // Verify token is still valid by calling a protected endpoint
                 var response = await _httpClient.GetAsync("auth/me");
                 return response.IsSuccessStatusCode;
             }
-            
+
             return false;
         }
         catch
@@ -139,12 +142,12 @@ public class ApiService : IApiService
         {
             await EnsureAuthenticated();
             var response = await _httpClient.PostAsJsonAsync("reports", request);
-            
+
             if (response.IsSuccessStatusCode)
             {
                 return await response.Content.ReadFromJsonAsync<Report>();
             }
-            
+
             return null;
         }
         catch (Exception ex)
@@ -198,6 +201,41 @@ public class ApiService : IApiService
         }
     }
 
+    public async Task<AudioFileListResponse?> GetAudioFilesAsync(int page = 1, int pageSize = 20)
+    {
+        try
+        {
+            await EnsureAuthenticated();
+            return await _httpClient.GetFromJsonAsync<AudioFileListResponse>($"audio?page={page}&pageSize={pageSize}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Get audio files error: {ex.Message}");
+            return null;
+        }
+    }
+
+    public async Task<byte[]?> DownloadAudioReportPdfAsync(Guid audioFileId, string language = "de")
+    {
+        try
+        {
+            await EnsureAuthenticated();
+            var response = await _httpClient.GetAsync($"reports/audio/{audioFileId}/download?language={language}");
+
+            if (response.IsSuccessStatusCode)
+            {
+                return await response.Content.ReadAsByteArrayAsync();
+            }
+
+            return null;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Download PDF error: {ex.Message}");
+            return null;
+        }
+    }
+
     private async Task EnsureAuthenticated()
     {
         var token = await _localStorage.GetItemAsync<string>(TokenKey);
@@ -209,7 +247,7 @@ public class ApiService : IApiService
 
     private void SetAuthorizationHeader(string token)
     {
-        _httpClient.DefaultRequestHeaders.Authorization = 
+        _httpClient.DefaultRequestHeaders.Authorization =
             new AuthenticationHeaderValue("Bearer", token);
     }
 }

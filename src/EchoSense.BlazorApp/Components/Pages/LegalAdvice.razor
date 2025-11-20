@@ -3,6 +3,9 @@
 @using Microsoft.AspNetCore.Components
 @inject IMLService MLService
 @inject ILanguageService LanguageService
+@inject HttpClient Http
+@inject IJSRuntime JSRuntime
+@inject NavigationManager Navigation
 @implements IDisposable
 
 <div class="row">
@@ -224,13 +227,13 @@
                         <div class="echosense-card">
                             <h5>📄 @LanguageService.GetText("LegalAdvice.Results.NextStepsTitle")</h5>
                             <div class="d-grid gap-2">
-                                <button class="btn btn-echosense-primary">
+                                <button class="btn btn-echosense-primary" @onclick="CreatePdfFromLegalAdvice">
                                     📋 @LanguageService.GetText("LegalAdvice.Results.CreatePDF")
                                 </button>
-                                <button class="btn btn-echosense-secondary">
+                                <button class="btn btn-echosense-secondary" @onclick="SendEmailPlaceholder">
                                     📧 @LanguageService.GetText("LegalAdvice.Results.SendEmail")
                                 </button>
-                                <button class="btn btn-outline-primary">
+                                <button class="btn btn-outline-primary" @onclick="StartNewSession">
                                     🔄 @LanguageService.GetText("LegalAdvice.Results.StartNew")
                                 </button>
                             </div>
@@ -506,6 +509,95 @@ LanguageService.GetText("BuildingType.Townhouse")
     {
         InvokeAsync(StateHasChanged);
     }
+
+    private async Task CreatePdfFromLegalAdvice()
+    {
+        if (legalAdvice == null)
+            return;
+
+        try
+        {
+            var request = new EchoSense.Shared.DTOs.LegalAdviceReportRequest
+            {
+                NoiseType = GetNoiseTypeKeyword(selectedNoiseType),
+                TimeOfDay = selectedTime?.ToString("HH:mm") ?? "",
+                DurationMinutes = duration,
+                LocationType = GetLocationTypeKeyword(selectedLocationType),
+                PreviousComplaints = previousComplaints,
+                Advice = legalAdvice.Advice,
+                LegalBasis = legalAdvice.LegalBasis,
+                NextSteps = legalAdvice.NextSteps,
+                TenantRights = legalAdvice.TenantRights
+            };
+
+            var lang = LanguageService.CurrentLanguage;
+            var response = await Http.PostAsJsonAsync($"http://localhost:5000/api/reports/legal/pdf?language={lang}", request);
+            if (response.IsSuccessStatusCode)
+            {
+                var bytes = await response.Content.ReadAsByteArrayAsync();
+                var fileName = $"EchoSense_LegalAdvice_{DateTime.Now:yyyyMMdd_HHmmss}.pdf";
+                await JSRuntime.InvokeVoidAsync("downloadFile", fileName, Convert.ToBase64String(bytes), "application/pdf");
+            }
+            else
+            {
+                var msg = await response.Content.ReadAsStringAsync();
+                await JSRuntime.InvokeVoidAsync("alert", $"Failed to generate PDF: {response.StatusCode} {msg}");
+            }
+        }
+        catch (Exception ex)
+        {
+            await JSRuntime.InvokeVoidAsync("alert", $"Error generating PDF: {ex.Message}");
+        }
+    }
+
+    private async Task SendEmailPlaceholder()
+    {
+        if (legalAdvice == null) return;
+
+        var to = await JSRuntime.InvokeAsync<string>("prompt", "Enter recipient email:");
+        if (string.IsNullOrWhiteSpace(to)) return;
+
+        var request = new EchoSense.Shared.DTOs.LegalAdviceEmailRequest
+        {
+            To = to,
+            Subject = "EchoSense Legal Advice",
+            Message = "Please find your EchoSense legal advice attached.",
+            NoiseType = GetNoiseTypeKeyword(selectedNoiseType),
+            TimeOfDay = selectedTime?.ToString("HH:mm") ?? "",
+            DurationMinutes = duration,
+            LocationType = GetLocationTypeKeyword(selectedLocationType),
+            PreviousComplaints = previousComplaints,
+            Advice = legalAdvice.Advice,
+            LegalBasis = legalAdvice.LegalBasis,
+            NextSteps = legalAdvice.NextSteps,
+            TenantRights = legalAdvice.TenantRights
+        };
+
+        var lang = LanguageService.CurrentLanguage;
+        var response = await Http.PostAsJsonAsync($"http://localhost:5000/api/reports/legal/email?language={lang}", request);
+        if (response.IsSuccessStatusCode)
+        {
+            await JSRuntime.InvokeVoidAsync("alert", "Email queued. Check the server 'emails' folder for pickup.");
+        }
+        else
+        {
+            var msg = await response.Content.ReadAsStringAsync();
+            await JSRuntime.InvokeVoidAsync("alert", $"Email failed: {response.StatusCode} {msg}");
+        }
+    }
+
+    private void StartNewSession()
+    {
+        // Reset state to start over
+        currentStep = 1;
+        isProcessing = false;
+        selectedNoiseType = string.Empty;
+        selectedTime = null;
+        duration = 0;
+        selectedLocationType = string.Empty;
+        previousComplaints = -1;
+        legalAdvice = null;
+    }
 }
 
 
@@ -523,38 +615,42 @@ LanguageService.GetText("BuildingType.Townhouse")
 
     .legal-section-header {
         font-weight: 700;
-        color: #2c3e50;
+        color: var(--echo-primary);
         font-size: 1.2rem;
         margin-top: 2rem !important;
         margin-bottom: 1rem !important;
         padding: 0.75rem;
-        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-        border-left: 4px solid #2c3e50;
+        background: var(--echo-background-light);
+        border-left: 4px solid var(--echo-primary);
         border-radius: 4px;
+        box-shadow: 0 0 15px rgba(0, 255, 159, 0.2);
     }
 
     .legal-warning {
-        background-color: #fff3cd;
-        border-left: 4px solid #ffc107;
+        background-color: rgba(255, 215, 0, 0.15);
+        border-left: 4px solid var(--echo-warning);
         padding: 1rem;
         margin: 1rem 0;
         border-radius: 4px;
         font-weight: 500;
+        color: var(--echo-text-primary);
     }
 
     .legal-info {
-        background-color: #e7f3ff;
-        border-left: 4px solid #0d6efd;
+        background-color: rgba(78, 205, 196, 0.15);
+        border-left: 4px solid var(--echo-info);
         padding: 1rem;
         margin: 1rem 0;
         border-radius: 4px;
+        color: var(--echo-text-primary);
     }
 
     .legal-success {
-        background-color: #d1f2eb;
-        border-left: 4px solid #0dcaf0;
+        background-color: rgba(0, 255, 159, 0.15);
+        border-left: 4px solid var(--echo-success);
         padding: 0.75rem;
         margin: 0.5rem 0;
+        color: var(--echo-text-primary);
     }
 
     .legal-list {
@@ -569,20 +665,23 @@ LanguageService.GetText("BuildingType.Townhouse")
     }
 
     .legal-divider {
-        border-top: 2px dashed #dee2e6;
+        border-top: 2px dashed rgba(0, 255, 159, 0.3);
         margin: 2rem 0;
     }
 
     .legal-advice-section {
-        background: white;
+        background: var(--echo-background-card);
         border-radius: 8px;
         padding: 2rem;
         margin-bottom: 2rem;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+        border: 1px solid rgba(0, 255, 159, 0.2);
+        color: var(--echo-text-primary);
     }
 
     .legal-advice-urgent {
-        border: 2px solid #dc3545;
+        border: 2px solid var(--echo-danger);
+        box-shadow: 0 0 20px rgba(255, 107, 107, 0.3);
     }
 </style>
 
@@ -592,47 +691,61 @@ LanguageService.GetText("BuildingType.Townhouse")
     .legal-content-formatted {
         line-height: 1.8;
         font-size: 1rem;
+        white-space: pre-wrap;
+        word-wrap: break-word;
+        overflow-wrap: break-word;
+        max-width: 100%;
+        text-align: left;
+        /* ensure left alignment on all devices */
     }
 
     .legal-content-formatted p {
         margin-bottom: 1rem;
         padding: 0.5rem 0;
+        word-wrap: break-word;
+        overflow-wrap: break-word;
+        max-width: 100%;
+        text-align: left;
     }
 
     .legal-section-header {
         font-weight: 700;
-        color: #2c3e50;
+        color: var(--echo-primary);
         font-size: 1.2rem;
         margin-top: 2rem !important;
         margin-bottom: 1rem !important;
         padding: 0.75rem;
-        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-        border-left: 4px solid #2c3e50;
+        background: var(--echo-background-light);
+        border-left: 4px solid var(--echo-primary);
         border-radius: 4px;
+        box-shadow: 0 0 15px rgba(0, 255, 159, 0.2);
     }
 
     .legal-warning {
-        background-color: #fff3cd;
-        border-left: 4px solid #ffc107;
+        background-color: rgba(255, 215, 0, 0.15);
+        border-left: 4px solid var(--echo-warning);
         padding: 1rem;
         margin: 1rem 0;
         border-radius: 4px;
         font-weight: 500;
+        color: var(--echo-text-primary);
     }
 
     .legal-info {
-        background-color: #e7f3ff;
-        border-left: 4px solid #0d6efd;
+        background-color: rgba(78, 205, 196, 0.15);
+        border-left: 4px solid var(--echo-info);
         padding: 1rem;
         margin: 1rem 0;
         border-radius: 4px;
+        color: var(--echo-text-primary);
     }
 
     .legal-success {
-        background-color: #d1f2eb;
-        border-left: 4px solid #0dcaf0;
+        background-color: rgba(0, 255, 159, 0.15);
+        border-left: 4px solid var(--echo-success);
         padding: 0.75rem;
         margin: 0.5rem 0;
+        color: var(--echo-text-primary);
     }
 
     .legal-list {
@@ -647,28 +760,41 @@ LanguageService.GetText("BuildingType.Townhouse")
     }
 
     .legal-divider {
-        border-top: 2px dashed #dee2e6;
+        border-top: 2px dashed rgba(0, 255, 159, 0.3);
         margin: 2rem 0;
         position: relative;
+        text-align: center;
     }
 
-    .legal-divider::before {
+    .legal-divider::after {
         content: "⚖️";
-        position: absolute;
-        top: -15px;
-        left: 50%;
-        transform: translateX(-50%);
-        background: white;
+        display: inline-block;
+        position: relative;
+        top: -1.2rem;
+        background: var(--echo-background-card);
         padding: 0 1rem;
         font-size: 1.5rem;
     }
 
     .legal-advice-section {
-        background: white;
+        background: var(--echo-background-card);
         border-radius: 8px;
         padding: 2rem;
         margin-bottom: 2rem;
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        word-wrap: break-word;
+        overflow-wrap: break-word;
+        max-width: 100%;
+    }
+
+    @@media (max-width: 768px) {
+        .legal-advice-section {
+            padding: 1rem;
+        }
+
+        .legal-advice-section h4 {
+            font-size: 1.1rem;
+        }
     }
 
     .legal-advice-section:hover {
@@ -676,20 +802,40 @@ LanguageService.GetText("BuildingType.Townhouse")
     }
 
     .legal-advice-section h4 {
-        color: #2c3e50;
+        color: var(--echo-primary);
         margin-bottom: 1.5rem;
         padding-bottom: 0.75rem;
-        border-bottom: 3px solid #0d6efd;
+        border-bottom: 3px solid var(--echo-primary);
         font-weight: 700;
+        text-shadow: 0 0 10px rgba(0, 255, 159, 0.3);
     }
 
     .legal-advice-urgent {
-        border: 2px solid #dc3545;
-        background: linear-gradient(135deg, #fff 0%, #ffe6e6 100%);
+        border: 2px solid var(--echo-danger);
+        background: rgba(255, 107, 107, 0.1);
     }
 
     .legal-advice-urgent h4 {
-        color: #dc3545;
-        border-bottom-color: #dc3545;
+        color: var(--echo-danger);
+        border-bottom-color: var(--echo-danger);
+        text-shadow: 0 0 10px rgba(255, 107, 107, 0.3);
+    }
+
+    /* Normalize left spacing inside results pane to avoid inconsistent indentation */
+    .legal-advice-section>.legal-content-formatted {
+        margin-left: 0 !important;
+        padding-left: 0 !important;
+    }
+
+    .legal-content-formatted ul.legal-list,
+    .legal-content-formatted ol.legal-list {
+        padding-left: 1.25rem;
+        /* consistent, modest indent for bullets */
+        margin-left: 0;
+    }
+
+    .legal-content-formatted p,
+    .legal-content-formatted .legal-section-header {
+        margin-left: 0 !important;
     }
 </style>

@@ -18,7 +18,7 @@ public class FileService : IFileService
         _config = config;
         _auditService = auditService;
         _uploadPath = _config["FileStorage:LocalPath"] ?? Path.Combine(Directory.GetCurrentDirectory(), "uploads");
-        
+
         // Ensure upload directory exists
         Directory.CreateDirectory(_uploadPath);
     }
@@ -44,13 +44,13 @@ public class FileService : IFileService
                 var buffer = new byte[8192];
                 int bytesRead;
                 var fileStream = file.OpenReadStream();
-                
+
                 while ((bytesRead = await fileStream.ReadAsync(buffer, 0, buffer.Length)) > 0)
                 {
                     await stream.WriteAsync(buffer, 0, bytesRead);
                     sha256.TransformBlock(buffer, 0, bytesRead, buffer, 0);
                 }
-                
+
                 sha256.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
                 fileHash = Convert.ToHexString(sha256.Hash!).ToLowerInvariant();
             }
@@ -87,7 +87,7 @@ public class FileService : IFileService
         _context.ReportFiles.Add(reportFile);
         await _context.SaveChangesAsync();
 
-        await _auditService.LogActionAsync(report.UserId, AuditAction.FileUploaded, 
+        await _auditService.LogActionAsync(report.UserId, AuditAction.FileUploaded,
             $"File uploaded: {file.FileName}", reportId);
 
         return fileId;
@@ -133,9 +133,54 @@ public class FileService : IFileService
         _context.ReportFiles.Remove(file);
         await _context.SaveChangesAsync();
 
-        await _auditService.LogActionAsync(null, AuditAction.FileDeleted, 
+        await _auditService.LogActionAsync(null, AuditAction.FileDeleted,
             $"File deleted: {file.FileName}", file.ReportId);
 
         return true;
+    }
+
+    public async Task<Guid> SaveReportDocumentAsync(Guid reportId, byte[] data, string fileName, string mimeType, string fileType = "document")
+    {
+        var report = await _context.Reports.FindAsync(reportId);
+        if (report == null)
+        {
+            throw new KeyNotFoundException("Report not found");
+        }
+
+        var fileId = Guid.NewGuid();
+        var safeName = string.IsNullOrWhiteSpace(fileName) ? $"document_{fileId}.pdf" : fileName;
+        var fullName = $"{fileId}_{Path.GetFileName(safeName)}";
+        var filePath = Path.Combine(_uploadPath, fullName);
+
+        // Write bytes and compute SHA-256
+        string fileHash;
+        using (var sha256 = SHA256.Create())
+        {
+            await File.WriteAllBytesAsync(filePath, data);
+            var hash = sha256.ComputeHash(data);
+            fileHash = Convert.ToHexString(hash).ToLowerInvariant();
+        }
+
+        var reportFile = new ReportFile
+        {
+            Id = fileId,
+            ReportId = reportId,
+            FileName = safeName,
+            FilePath = filePath,
+            FileType = Enum.Parse<FileType>(fileType, true),
+            MimeType = mimeType,
+            FileSizeBytes = data.LongLength,
+            FileHash = fileHash,
+            IsEncrypted = false,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        _context.ReportFiles.Add(reportFile);
+        await _context.SaveChangesAsync();
+
+        await _auditService.LogActionAsync(report.UserId, AuditAction.FileUploaded,
+            $"Generated document saved: {safeName}", reportId);
+
+        return fileId;
     }
 }

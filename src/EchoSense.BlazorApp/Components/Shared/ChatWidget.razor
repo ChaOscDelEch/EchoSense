@@ -1,0 +1,376 @@
+@using EchoSense.BlazorApp.Services
+@inject HttpClient Http
+@inject ILanguageService LanguageService
+@inject IChatWidgetService ChatWidgetService
+@inject IJSRuntime JSRuntime
+@implements IDisposable
+
+@* Floating Chat Widget *@
+<div class="chat-widget-container @(isExpanded ? "expanded" : "")">
+    @if (isExpanded)
+    {
+        <div class="chat-widget-window">
+            <div class="chat-header">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">💬 @LanguageService.GetText("AiChat.Title")</h5>
+                    <button class="btn-close btn-close-white" @onclick="ToggleChat"></button>
+                </div>
+                @if (!string.IsNullOrEmpty(contextFileName))
+                {
+                    <div class="mt-2">
+                        <small class="text-white-50">📎 @contextFileName</small>
+                    </div>
+                }
+            </div>
+            
+            <div class="chat-body" @ref="chatBodyRef">
+                @if (messages.Count == 0)
+                {
+                    <div class="alert alert-info">
+                        <strong>💡 @LanguageService.GetText("AiChat.Welcome")</strong>
+                        <p class="mb-0 small">@LanguageService.GetText("AiChat.WelcomeMessage")</p>
+                    </div>
+                }
+                @foreach (var msg in messages)
+                {
+                    <div class="message-bubble @(msg.IsUser ? "user-message" : "ai-message") mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <strong>@(msg.IsUser ? "👤 " + LanguageService.GetText("AiChat.You") : "🤖 " + LanguageService.GetText("AiChat.AI"))</strong>
+                            <small class="text-muted">@msg.Timestamp.ToLocalTime().ToString("HH:mm")</small>
+                        </div>
+                        <div style="white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word; text-align: left;">@msg.Content</div>
+                    </div>
+                }
+                @if (isSending)
+                {
+                    <div class="text-center">
+                        <div class="spinner-border spinner-border-sm text-primary"></div>
+                        <span class="ms-2 small">@LanguageService.GetText("Common.Loading")</span>
+                    </div>
+                }
+            </div>
+            
+            <div class="chat-footer">
+                <div class="input-group">
+                    <input type="text" class="form-control" 
+                           @bind="messageInput" 
+                           @onkeydown="HandleKeyPress"
+                           placeholder="@LanguageService.GetText("AiChat.TypeMessage")" 
+                           disabled="@isSending" />
+                    <button class="btn btn-echosense-primary" 
+                            @onclick="SendMessage" 
+                            disabled="@(string.IsNullOrWhiteSpace(messageInput) || isSending)">
+                        📤
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
+    
+    <button class="chat-bubble-button" @onclick="ToggleChat">
+        @if (isExpanded)
+        {
+            <span>✖️</span>
+        }
+        else
+        {
+            <span>💬</span>
+            @if (unreadCount > 0)
+            {
+                <span class="badge bg-danger">@unreadCount</span>
+            }
+        }
+    </button>
+</div>
+
+<style>
+    .chat-widget-container {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        z-index: 9999;
+    }
+
+    .chat-bubble-button {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        position: relative;
+    }
+
+    .chat-bubble-button:hover {
+        transform: scale(1.1);
+        box-shadow: 0 6px 16px rgba(0,0,0,0.4);
+    }
+
+    .chat-bubble-button .badge {
+        position: absolute;
+        top: -5px;
+        right: -5px;
+        font-size: 10px;
+        min-width: 20px;
+        height: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 10px;
+    }
+
+    .chat-widget-window {
+        position: fixed;
+        bottom: 90px;
+        right: 20px;
+        width: 380px;
+        height: 500px;
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        animation: slideUp 0.3s ease;
+    }
+
+    @@keyframes slideUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .chat-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 15px;
+        flex-shrink: 0;
+    }
+
+    .chat-body {
+        flex: 1;
+        overflow-y: auto;
+        padding: 15px;
+        background: #f8f9fa;
+    }
+
+    .chat-footer {
+        padding: 15px;
+        background: white;
+        border-top: 1px solid #dee2e6;
+        flex-shrink: 0;
+    }
+
+    .message-bubble {
+        padding: 10px 12px;
+        border-radius: 12px;
+        max-width: 85%;
+    }
+
+    .user-message {
+        background: #007bff;
+        color: white;
+        margin-left: auto;
+    }
+
+    .ai-message {
+        background: white;
+        border: 1px solid #dee2e6;
+        margin-right: auto;
+    }
+
+    @@media (max-width: 480px) {
+        .chat-widget-window {
+            width: calc(100vw - 40px);
+            height: calc(100vh - 120px);
+            bottom: 90px;
+            right: 20px;
+        }
+    }
+</style>
+
+@code {
+    private ElementReference chatBodyRef;
+    private bool isExpanded = false;
+    private bool isSending = false;
+    private string? messageInput;
+    private int unreadCount = 0;
+    private List<ChatMessage> messages = new();
+    
+    // Context from parent component
+    private Guid? conversationId;
+    private Guid? audioFileId;
+    private string? contextFileName;
+    private string? initialAnalysis;
+
+    private class ChatMessage
+    {
+        public bool IsUser { get; set; }
+        public string Content { get; set; } = string.Empty;
+        public DateTime Timestamp { get; set; }
+    }
+
+    protected override void OnInitialized()
+    {
+        ChatWidgetService.OnOpenChat += HandleOpenChat;
+        ChatWidgetService.OnCloseChat += HandleCloseChat;
+    }
+
+    public void Dispose()
+    {
+        ChatWidgetService.OnOpenChat -= HandleOpenChat;
+        ChatWidgetService.OnCloseChat -= HandleCloseChat;
+    }
+
+    private void HandleOpenChat(Guid? convId, Guid? audioId, string? fileName, string? analysis)
+    {
+        OpenChat(convId, audioId, fileName, analysis);
+    }
+
+    private void HandleCloseChat()
+    {
+        CloseChat();
+    }
+
+    public void OpenChat(Guid? convId, Guid? audioId, string? fileName, string? analysis)
+    {
+        conversationId = convId;
+        audioFileId = audioId;
+        contextFileName = fileName;
+        initialAnalysis = analysis;
+        
+        // Add initial analysis as first message if provided
+        if (!string.IsNullOrEmpty(initialAnalysis) && messages.Count == 0)
+        {
+            messages.Add(new ChatMessage
+            {
+                IsUser = false,
+                Content = initialAnalysis,
+                Timestamp = DateTime.UtcNow
+            });
+        }
+        
+        isExpanded = true;
+        unreadCount = 0;
+        StateHasChanged();
+    }
+
+    public void CloseChat()
+    {
+        isExpanded = false;
+        StateHasChanged();
+    }
+
+    private void ToggleChat()
+    {
+        isExpanded = !isExpanded;
+        if (isExpanded)
+        {
+            unreadCount = 0;
+        }
+        StateHasChanged();
+    }
+
+    private async Task SendMessage()
+    {
+        if (string.IsNullOrWhiteSpace(messageInput) || isSending)
+            return;
+
+        var message = messageInput;
+        messageInput = string.Empty;
+        isSending = true;
+
+        // Add user message
+        messages.Add(new ChatMessage
+        {
+            IsUser = true,
+            Content = message,
+            Timestamp = DateTime.UtcNow
+        });
+        StateHasChanged();
+
+        try
+        {
+            var requestBody = new
+            {
+                conversationId = conversationId,
+                audioFileId = audioFileId,
+                message = message,
+                preferredLanguage = LanguageService.CurrentLanguage
+            };
+
+            var response = await Http.PostAsJsonAsync("http://localhost:5000/api/ai/chat", requestBody);
+            
+            if (response.IsSuccessStatusCode)
+            {
+                var result = await response.Content.ReadFromJsonAsync<AiChatResponse>();
+                
+                if (result != null)
+                {
+                    messages.Add(new ChatMessage
+                    {
+                        IsUser = false,
+                        Content = result.Response,
+                        Timestamp = DateTime.UtcNow
+                    });
+
+                    // Update conversationId if first message
+                    if (!conversationId.HasValue && result.ConversationId.HasValue)
+                    {
+                        conversationId = result.ConversationId;
+                    }
+
+                    // Increment unread if chat is minimized
+                    if (!isExpanded)
+                    {
+                        unreadCount++;
+                    }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            messages.Add(new ChatMessage
+            {
+                IsUser = false,
+                Content = $"Error: {ex.Message}",
+                Timestamp = DateTime.UtcNow
+            });
+        }
+        finally
+        {
+            isSending = false;
+            StateHasChanged();
+            
+            // Scroll to bottom
+            await Task.Delay(100);
+            await JSRuntime.InvokeVoidAsync("scrollToBottom", chatBodyRef);
+        }
+    }
+
+    private async Task HandleKeyPress(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && !e.ShiftKey)
+        {
+            await SendMessage();
+        }
+    }
+
+    private class AiChatResponse
+    {
+        public Guid? ConversationId { get; set; }
+        public string Response { get; set; } = string.Empty;
+        public int TokensUsed { get; set; }
+    }
+}

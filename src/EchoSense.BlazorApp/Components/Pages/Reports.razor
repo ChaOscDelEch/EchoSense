@@ -1,0 +1,430 @@
+@page "/analysis-log"
+@using EchoSense.BlazorApp.Services
+@using EchoSense.Shared.DTOs.Audio
+@inject IApiService ApiService
+@inject IJSRuntime JSRuntime
+@inject ILanguageService LanguageService
+@implements IDisposable
+
+<div class="row">
+    <div class="col-12">
+        <div class="echosense-card">
+            <div class="echosense-card-header">
+                <h2 class="echosense-card-title">
+                    📊 @(LanguageService.CurrentLanguage == "de" ? "Analyseprotokoll" : "Analysis Log")
+                </h2>
+            </div>
+            
+            <p class="lead">
+                @(LanguageService.CurrentLanguage == "de" 
+                    ? "Übersicht aller generierten Audio-Analyseberichte mit PDF-Download-Option" 
+                    : "Overview of all generated audio analysis reports with PDF download option")
+            </p>
+
+            <!-- Filters -->
+            <div class="row mb-4">
+                <div class="col-md-4">
+                    <label class="form-label">
+                        @(LanguageService.CurrentLanguage == "de" ? "Zeitraum" : "Time Range")
+                    </label>
+                    <select class="form-select form-control-echosense" @bind="selectedTimeRange" @bind:after="FilterFiles">
+                        <option value="all">@(LanguageService.CurrentLanguage == "de" ? "Alle" : "All Time")</option>
+                        <option value="today">@(LanguageService.CurrentLanguage == "de" ? "Heute" : "Today")</option>
+                        <option value="week">@(LanguageService.CurrentLanguage == "de" ? "Diese Woche" : "This Week")</option>
+                        <option value="month">@(LanguageService.CurrentLanguage == "de" ? "Diesen Monat" : "This Month")</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">
+                        @(LanguageService.CurrentLanguage == "de" ? "Suche" : "Search")
+                    </label>
+                    <input type="text" class="form-control form-control-echosense" 
+                           placeholder="@(LanguageService.CurrentLanguage == "de" ? "Nach Dateiname suchen..." : "Search by filename...")" 
+                           @bind="searchTerm" @bind:after="FilterFiles" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">
+                        @(LanguageService.CurrentLanguage == "de" ? "Status" : "Status")
+                    </label>
+                    <select class="form-select form-control-echosense" @bind="selectedStatus" @bind:after="FilterFiles">
+                        <option value="all">@(LanguageService.CurrentLanguage == "de" ? "Alle" : "All")</option>
+                        <option value="analyzed">@(LanguageService.CurrentLanguage == "de" ? "Analysiert" : "Analyzed")</option>
+                        <option value="pending">@(LanguageService.CurrentLanguage == "de" ? "Ausstehend" : "Pending")</option>
+                    </select>
+                </div>
+            </div>
+
+            @if (isLoading)
+            {
+                <div class="text-center py-5">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="mt-3">
+                        @(LanguageService.CurrentLanguage == "de" ? "Lade Berichte..." : "Loading reports...")
+                    </p>
+                </div>
+            }
+            else if (filteredFiles.Count == 0)
+            {
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i>
+                    @(LanguageService.CurrentLanguage == "de" 
+                        ? "Keine Berichte gefunden. Laden Sie eine Audio-Datei hoch, um einen Bericht zu erstellen." 
+                        : "No reports found. Upload an audio file to create a report.")
+                </div>
+            }
+            else
+            {
+                <!-- Reports Table - Desktop -->
+                <div class="table-responsive d-none d-md-block">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>@(LanguageService.CurrentLanguage == "de" ? "Datum" : "Date")</th>
+                                <th>@(LanguageService.CurrentLanguage == "de" ? "Audio-Datei" : "Audio File")</th>
+                                <th>@(LanguageService.CurrentLanguage == "de" ? "Klassifizierung" : "Classification")</th>
+                                <th>@(LanguageService.CurrentLanguage == "de" ? "Konfidenz" : "Confidence")</th>
+                                <th>@(LanguageService.CurrentLanguage == "de" ? "Status" : "Status")</th>
+                                <th>@(LanguageService.CurrentLanguage == "de" ? "Aktionen" : "Actions")</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var file in filteredFiles)
+                            {
+                                <tr>
+                                    <td>
+                                        <small>@file.UploadedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</small>
+                                    </td>
+                                    <td>
+                                        <strong>@file.FileName</strong>
+                                        <br />
+                                        <small class="text-muted">@FormatFileSize(file.FileSizeBytes)</small>
+                                    </td>
+                                    <td>
+                                        @if (file.MlClassification != null)
+                                        {
+                                            <span class="badge bg-info">@file.MlClassification.Classification</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">
+                                                @(LanguageService.CurrentLanguage == "de" ? "Nicht klassifiziert" : "Not classified")
+                                            </span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (file.MlClassification != null)
+                                        {
+                                            <span>@($"{file.MlClassification.Confidence:P1}")</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">-</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (file.AnalyzedAt.HasValue)
+                                        {
+                                            <span class="badge bg-success">
+                                                @(LanguageService.CurrentLanguage == "de" ? "Analysiert" : "Analyzed")
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-warning">
+                                                @(LanguageService.CurrentLanguage == "de" ? "Ausstehend" : "Pending")
+                                            </span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (file.HasMlClassification || file.HasAiAnalysis)
+                                        {
+                                            <button class="btn btn-sm btn-echosense" 
+                                                    @onclick="() => DownloadPdf(file.Id, file.FileName)"
+                                                    disabled="@(downloadingFiles.Contains(file.Id))">
+                                                @if (downloadingFiles.Contains(file.Id))
+                                                {
+                                                    <span class="spinner-border spinner-border-sm" role="status"></span>
+                                                    @(LanguageService.CurrentLanguage == "de" ? "Erstelle..." : "Generating...")
+                                                }
+                                                else
+                                                {
+                                                    <i class="bi bi-file-pdf"></i>
+                                                    @(LanguageService.CurrentLanguage == "de" ? "PDF" : "PDF")
+                                                }
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <button class="btn btn-sm btn-secondary" disabled>
+                                                @(LanguageService.CurrentLanguage == "de" ? "Nicht verfügbar" : "Not available")
+                                            </button>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Reports Cards - Mobile -->
+                <div class="d-md-none">
+                    @foreach (var file in filteredFiles)
+                    {
+                        <div class="card mb-3">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <div>
+                                        <h6 class="card-title mb-1">@file.FileName</h6>
+                                        <small class="text-muted">@FormatFileSize(file.FileSizeBytes)</small>
+                                    </div>
+                                    @if (file.AnalyzedAt.HasValue)
+                                    {
+                                        <span class="badge bg-success">
+                                            @(LanguageService.CurrentLanguage == "de" ? "Analysiert" : "Analyzed")
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning">
+                                            @(LanguageService.CurrentLanguage == "de" ? "Ausstehend" : "Pending")
+                                        </span>
+                                    }
+                                </div>
+                                <div class="mb-2">
+                                    <small class="text-muted">@file.UploadedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</small>
+                                </div>
+                                @if (file.MlClassification != null)
+                                {
+                                    <div class="mb-2">
+                                        <span class="badge bg-info me-2">@file.MlClassification.Classification</span>
+                                        <span>@($"{file.MlClassification.Confidence:P1}")</span>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="mb-2">
+                                        <span class="badge bg-secondary">
+                                            @(LanguageService.CurrentLanguage == "de" ? "Nicht klassifiziert" : "Not classified")
+                                        </span>
+                                    </div>
+                                }
+                                @if (file.HasMlClassification || file.HasAiAnalysis)
+                                {
+                                    <button class="btn btn-sm btn-echosense w-100" 
+                                            @onclick="() => DownloadPdf(file.Id, file.FileName)"
+                                            disabled="@(downloadingFiles.Contains(file.Id))">
+                                        @if (downloadingFiles.Contains(file.Id))
+                                        {
+                                            <span class="spinner-border spinner-border-sm" role="status"></span>
+                                            @(LanguageService.CurrentLanguage == "de" ? "Erstelle..." : "Generating...")
+                                        }
+                                        else
+                                        {
+                                            <i class="bi bi-file-pdf"></i>
+                                            @(LanguageService.CurrentLanguage == "de" ? "PDF herunterladen" : "Download PDF")
+                                        }
+                                    </button>
+                                }
+                                else
+                                {
+                                    <button class="btn btn-sm btn-secondary w-100" disabled>
+                                        @(LanguageService.CurrentLanguage == "de" ? "Nicht verfügbar" : "Not available")
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <!-- Pagination -->
+                <nav aria-label="Page navigation" class="mt-4">
+                    <ul class="pagination justify-content-center">
+                        <li class="page-item @(currentPage <= 1 ? "disabled" : "")">
+                            <button class="page-link" @onclick="() => ChangePage(currentPage - 1)" disabled="@(currentPage <= 1)">
+                                @(LanguageService.CurrentLanguage == "de" ? "Zurück" : "Previous")
+                            </button>
+                        </li>
+                        
+                        @for (int i = Math.Max(1, currentPage - 2); i <= Math.Min(totalPages, currentPage + 2); i++)
+                        {
+                            var pageNum = i;
+                            <li class="page-item @(pageNum == currentPage ? "active" : "")">
+                                <button class="page-link" @onclick="() => ChangePage(pageNum)">@pageNum</button>
+                            </li>
+                        }
+                        
+                        <li class="page-item @(currentPage >= totalPages ? "disabled" : "")">
+                            <button class="page-link" @onclick="() => ChangePage(currentPage + 1)" disabled="@(currentPage >= totalPages)">
+                                @(LanguageService.CurrentLanguage == "de" ? "Weiter" : "Next")
+                            </button>
+                        </li>
+                    </ul>
+                    <p class="text-center text-muted">
+                        @(LanguageService.CurrentLanguage == "de" 
+                            ? $"Seite {currentPage} von {totalPages} ({totalCount} Berichte gesamt)" 
+                            : $"Page {currentPage} of {totalPages} ({totalCount} reports total)")
+                    </p>
+                </nav>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private List<AudioFileDto> allFiles = new();
+    private List<AudioFileDto> filteredFiles = new();
+    private HashSet<Guid> downloadingFiles = new();
+    
+    private bool isLoading = true;
+    private string searchTerm = string.Empty;
+    private string selectedTimeRange = "all";
+    private string selectedStatus = "all";
+    
+    private int currentPage = 1;
+    private int pageSize = 20;
+    private int totalCount = 0;
+    private int totalPages = 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        LanguageService.OnLanguageChanged += StateHasChanged;
+        await LoadFiles();
+    }
+
+    private async Task LoadFiles()
+    {
+        isLoading = true;
+        
+        try
+        {
+            var response = await ApiService.GetAudioFilesAsync(currentPage, pageSize);
+            
+            if (response != null)
+            {
+                allFiles = response.Files;
+                totalCount = response.TotalCount;
+                totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+                FilterFiles();
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading files: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private void FilterFiles()
+    {
+        filteredFiles = allFiles.ToList();
+
+        // Filter by time range
+        if (selectedTimeRange != "all")
+        {
+            var now = DateTime.Now;
+            filteredFiles = selectedTimeRange switch
+            {
+                "today" => filteredFiles.Where(f => f.UploadedAt.Date == now.Date).ToList(),
+                "week" => filteredFiles.Where(f => f.UploadedAt >= now.AddDays(-7)).ToList(),
+                "month" => filteredFiles.Where(f => f.UploadedAt >= now.AddDays(-30)).ToList(),
+                _ => filteredFiles
+            };
+        }
+
+        // Filter by status
+        if (selectedStatus != "all")
+        {
+            filteredFiles = selectedStatus switch
+            {
+                "analyzed" => filteredFiles.Where(f => f.AnalyzedAt.HasValue).ToList(),
+                "pending" => filteredFiles.Where(f => !f.AnalyzedAt.HasValue).ToList(),
+                _ => filteredFiles
+            };
+        }
+
+        // Filter by search term
+        if (!string.IsNullOrWhiteSpace(searchTerm))
+        {
+            var search = searchTerm.ToLower();
+            filteredFiles = filteredFiles.Where(f => 
+                f.FileName.ToLower().Contains(search) ||
+                (f.MlClassification?.Classification?.ToLower().Contains(search) ?? false)
+            ).ToList();
+        }
+
+        StateHasChanged();
+    }
+
+    private async Task ChangePage(int page)
+    {
+        if (page < 1 || page > totalPages || page == currentPage)
+            return;
+
+        currentPage = page;
+        await LoadFiles();
+    }
+
+    private async Task DownloadPdf(Guid audioFileId, string fileName)
+    {
+        downloadingFiles.Add(audioFileId);
+        StateHasChanged();
+
+        try
+        {
+            var language = LanguageService.CurrentLanguage;
+            var pdfBytes = await ApiService.DownloadAudioReportPdfAsync(audioFileId, language);
+            
+            if (pdfBytes != null && pdfBytes.Length > 0)
+            {
+                var timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+                var pdfFileName = $"EchoSense_Report_{Path.GetFileNameWithoutExtension(fileName)}_{timestamp}.pdf";
+                
+                // Trigger download in browser
+                await JSRuntime.InvokeVoidAsync("downloadFile", pdfFileName, Convert.ToBase64String(pdfBytes), "application/pdf");
+            }
+            else
+            {
+                await JSRuntime.InvokeVoidAsync("alert", 
+                    LanguageService.CurrentLanguage == "de" 
+                        ? "Fehler beim Erstellen des PDFs. Bitte versuchen Sie es erneut." 
+                        : "Error generating PDF. Please try again.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error downloading PDF: {ex.Message}");
+            await JSRuntime.InvokeVoidAsync("alert", 
+                LanguageService.CurrentLanguage == "de" 
+                    ? $"Fehler: {ex.Message}" 
+                    : $"Error: {ex.Message}");
+        }
+        finally
+        {
+            downloadingFiles.Remove(audioFileId);
+            StateHasChanged();
+        }
+    }
+
+    private string FormatFileSize(long bytes)
+    {
+        string[] sizes = { "B", "KB", "MB", "GB" };
+        double len = bytes;
+        int order = 0;
+        while (len >= 1024 && order < sizes.Length - 1)
+        {
+            order++;
+            len = len / 1024;
+        }
+        return $"{len:0.##} {sizes[order]}";
+    }
+
+    public void Dispose()
+    {
+        LanguageService.OnLanguageChanged -= StateHasChanged;
+    }
+}

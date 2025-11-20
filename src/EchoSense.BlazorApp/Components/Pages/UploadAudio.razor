@@ -8,6 +8,7 @@
 @inject NavigationManager Navigation
 @inject IJSRuntime JSRuntime
 @inject ILanguageService LanguageService
+@implements IDisposable
 @* TODO: Re-enable when authentication is properly configured *@
 @* @attribute [Microsoft.AspNetCore.Authorization.Authorize] *@
 
@@ -44,20 +45,19 @@
                     @if (!isProcessing && (uploadLimit == null || uploadLimit.RemainingUploads > 0))
                     {
                         <div class="mb-4">
-                            <div class="audio-upload-zone @(isDragOver ? "dragover" : "")" @onclick="TriggerFileInput">
-                                <InputFile id="file-input" OnChange="OnFileSelected" accept=".wav,.mp3,.ogg,.m4a,.flac,audio/*" style="display: none;" />
+                            <div class="echosense-card text-center p-4">
+                                <div class="fs-1 mb-3">🎵</div>
+                                <h4 class="mb-3">@LanguageService.GetText("UploadAudio.Title")</h4>
+                                <p class="text-muted mb-3">
+                                    @LanguageService.GetText("UploadAudio.SupportedFormats")<br>
+                                    @LanguageService.GetText("UploadAudio.MaxSize")
+                                </p>
                                 
-                                <div class="text-center">
-                                    <div class="fs-1 mb-3">🎵</div>
-                                    <h4 class="mb-3">@LanguageService.GetText("UploadAudio.DropZone")</h4>
-                                    <p class="text-muted mb-3">
-                                        @LanguageService.GetText("UploadAudio.SupportedFormats")<br>
-                                        @LanguageService.GetText("UploadAudio.MaxSize")
-                                    </p>
-                                    <button type="button" class="btn btn-echosense-primary">
-                                        📁 @LanguageService.GetText("UploadAudio.SelectFile")
-                                    </button>
-                                </div>
+                                <InputFile id="file-input" OnChange="OnFileSelected" accept=".wav,.mp3,.ogg,.m4a,.flac,audio/*" class="d-none" />
+                                
+                                <button type="button" class="btn btn-echosense-primary btn-lg" @onclick="TriggerFileInput">
+                                    📁 @LanguageService.GetText("UploadAudio.SelectFile")
+                                </button>
                             </div>
                         </div>
 
@@ -70,22 +70,22 @@
                                 <p><strong>@LanguageService.GetText("UploadAudio.FileType")</strong> @selectedFile.ContentType</p>
                                 
                                 <div class="mb-3">
-                                    <label class="form-label">📍 Location (Optional)</label>
-                                    <input type="text" class="form-control" @bind="location" placeholder="e.g., Berlin, Mitte" />
+                                    <label class="form-label">📍 @LanguageService.GetText("UploadAudio.Location")</label>
+                                    <input type="text" class="form-control" @bind="location" @attributes="@(new Dictionary<string, object> { ["placeholder"] = LanguageService.GetText("UploadAudio.LocationPlaceholder") })" />
                                 </div>
                                 
                                 <div class="mb-3">
-                                    <label class="form-label">🕐 Incident Time (Optional)</label>
-                                    <input type="datetime-local" class="form-control" @bind="incidentTime" />
+                                    <label class="form-label">🕐 @LanguageService.GetText("UploadAudio.IncidentTime")</label>
+                                    <input type="datetime-local" class="form-control" @bind="incidentTime" lang="@LanguageService.CurrentLanguage" />
                                 </div>
                                 
                                 <div class="mb-3">
-                                    <label class="form-label">🏢 Building Type (Optional)</label>
+                                    <label class="form-label">🏢 @LanguageService.GetText("UploadAudio.BuildingType")</label>
                                     <select class="form-select" @bind="buildingType">
-                                        <option value="">-- Select --</option>
-                                        <option value="residential">Residential Area</option>
-                                        <option value="mixed-use">Mixed-Use Area</option>
-                                        <option value="commercial">Commercial/Industrial Area</option>
+                                        <option value="">@LanguageService.GetText("UploadAudio.SelectOption")</option>
+                                        <option value="residential">@LanguageService.GetText("UploadAudio.ResidentialArea")</option>
+                                        <option value="mixed-use">@LanguageService.GetText("UploadAudio.MixedUseArea")</option>
+                                        <option value="commercial">@LanguageService.GetText("UploadAudio.CommercialArea")</option>
                                     </select>
                                 </div>
                                 
@@ -95,6 +95,7 @@
                                 <button class="btn btn-echosense-secondary" @onclick="ClearFile">
                                     🗑️ @LanguageService.GetText("UploadAudio.Remove")
                                 </button>
+                                @* Staging checkbox removed per user request *@
                             </div>
                         }
                     }
@@ -129,11 +130,27 @@
                             <div class="row">
                                 <div class="col-md-6">
                                     <div class="noise-level-indicator noise-level-@GetNoiseLevel(mlResult.NoiseType) mb-3">
-                                        @GetNoiseIcon(mlResult.NoiseType) @mlResult.Classification
+                                        @GetNoiseIcon(mlResult.NoiseType) @LanguageService.GetText($"NoiseType.{mlResult.NoiseType}")
                                     </div>
                                     
-                                    <p><strong>@LanguageService.GetText("UploadAudio.NoiseType")</strong> @mlResult.NoiseType</p>
-                                    <p><strong>@LanguageService.GetText("UploadAudio.Confidence")</strong> @((mlResult.Confidence * 100).ToString("F1"))%</p>
+                                    <p><strong>@LanguageService.GetText("UploadAudio.NoiseType")</strong> @LanguageService.GetText($"NoiseType.{mlResult.NoiseType}")</p>
+                                    <p>
+                                        <strong>@LanguageService.GetText("UploadAudio.Confidence")</strong> @((mlResult.Confidence * 100).ToString("F1"))%
+                                        <span class="text-muted ms-2" style="font-size: 0.85em;">
+                                            <i class="bi bi-info-circle"></i> @LanguageService.GetText("Confidence.Explanation")
+                                        </span>
+                                    </p>
+                                    
+                                    @if (mlResult.Confidence <= 0.75)
+                                    {
+                                        <div class="alert alert-warning py-2 px-3 mb-2">
+                                            <small>
+                                                <strong>@LanguageService.GetText("Confidence.LowWarning")</strong><br/>
+                                                @string.Format(LanguageService.GetText("Confidence.LowWarningDetails"), (mlResult.Confidence * 100).ToString("F1"))
+                                            </small>
+                                        </div>
+                                    }
+                                    
                                     @if (mlResult.DecibelEstimate.HasValue)
                                     {
                                         <p><strong>@LanguageService.GetText("UploadAudio.EstimatedVolume")</strong> @mlResult.DecibelEstimate.Value.ToString("F1") dB</p>
@@ -161,6 +178,21 @@
                         </div>
                     }
 
+                    @if (stagedTempId.HasValue && uploadedAudioFileId == null && mlResult != null && !isProcessing)
+                    {
+                        <div class="echosense-card mb-4">
+                            <div class="echosense-card-header">
+                                <h3 class="echosense-card-title">⏳ Staged Upload</h3>
+                            </div>
+                            <p class="mb-2">This audio is staged and will expire in <strong>@FormatTimeRemaining(stagedExpiresAt)</strong>.</p>
+                            <p class="text-muted mb-3">Commit to save permanently and run full AI legal analysis, or discard to remove it immediately.</p>
+                            <div class="d-grid gap-2">
+                                <button class="btn btn-echosense-success" @onclick="CommitStaged">💾 Save & Analyze</button>
+                                <button class="btn btn-outline-danger" @onclick="DiscardStaged">🗑️ Discard</button>
+                            </div>
+                        </div>
+                    }
+
                     @if (aiAnalysis != null && !isProcessing)
                     {
                         <div class="echosense-card mb-4">
@@ -176,15 +208,7 @@
                             
                             <h6>@LanguageService.GetText("UploadAudio.NextSteps")</h6>
                             <div class="d-grid gap-2">
-                                <button class="btn btn-echosense-primary" @onclick="AskMoreQuestions">
-                                    💬 @LanguageService.GetText("UploadAudio.AskAI")
-                                </button>
-                                <button class="btn btn-echosense-success" @onclick="CreateReportFromAnalysis">
-                                    📋 @LanguageService.GetText("UploadAudio.CreateReportAction")
-                                </button>
-                                <button class="btn btn-outline-primary" @onclick="DownloadAudio">
-                                    ⬇️ @LanguageService.GetText("UploadAudio.DownloadAudio")
-                                </button>
+                                @* Chat and Report features removed *@
                                 <button class="btn btn-outline-secondary" @onclick="ViewMyAudioFiles">
                                     📁 @LanguageService.GetText("UploadAudio.ViewMyFiles")
                                 </button>
@@ -195,8 +219,8 @@
                     @if (uploadedAudioFileId != null && !isProcessing)
                     {
                         <div class="alert alert-info">
-                            <p class="mb-2"><strong>Audio File Saved!</strong></p>
-                            <p class="mb-0">You can re-analyze this audio later from your audio files list.</p>
+                            <p class="mb-2"><strong>@LanguageService.GetText("UploadAudio.AudioFileSaved")</strong></p>
+                            <p class="mb-0">@LanguageService.GetText("UploadAudio.ReanalyzeText")</p>
                         </div>
                     }
                 </div>
@@ -209,7 +233,7 @@
                             <li class="mb-2">📍 <strong>@LanguageService.GetText("UploadAudio.TipProximity")</strong></li>
                             <li class="mb-2">⏱️ <strong>@LanguageService.GetText("UploadAudio.TipDuration")</strong></li>
                             <li class="mb-2">🔊 <strong>@LanguageService.GetText("UploadAudio.TipVolume")</strong></li>
-                            <li class="mb-2">🌙 <strong>Night noise: Special legal limits apply (22:00-06:00)</strong></li>
+                            <li class="mb-2">🌙 <strong>@LanguageService.GetText("UploadAudio.TipNightNoise")</strong></li>
                         </ul>
                     </div>
                     
@@ -245,7 +269,6 @@
     private IBrowserFile? selectedFile;
     private bool isProcessing = false;
     private bool isLoadingAi = false;
-    private bool isDragOver = false;
     private int progress = 0;
     private string progressText = "";
     private string? errorMessage;
@@ -260,6 +283,12 @@
     private string? aiAnalysis;
     private Guid? uploadedAudioFileId;
     private Guid? aiConversationId;
+
+    // Staging state
+    private bool saveToLibrary = true; // checkbox default checked
+    private Guid? stagedTempId;
+    private DateTime? stagedExpiresAt;
+    private TempAudioUploadResponse? stagedResponse;
     
     // Rate limiting
     private UploadLimitInfo? uploadLimit;
@@ -274,6 +303,12 @@
     protected override async Task OnInitializedAsync()
     {
         await LoadUploadLimit();
+        LanguageService.OnLanguageChanged += StateHasChanged;
+    }
+
+    public void Dispose()
+    {
+        LanguageService.OnLanguageChanged -= StateHasChanged;
     }
 
     private async Task LoadUploadLimit()
@@ -362,6 +397,11 @@
 
         try
         {
+            if (!saveToLibrary)
+            {
+                await StageUpload();
+                return; // Stage path handles its own progress + state
+            }
             // Prepare multipart form data
             using var content = new MultipartFormDataContent();
             
@@ -377,6 +417,9 @@
             
             if (!string.IsNullOrEmpty(buildingType))
                 content.Add(new StringContent(buildingType), "buildingType");
+            
+            // Add preferred language for AI analysis
+            content.Add(new StringContent(LanguageService.CurrentLanguage), "preferredLanguage");
 
             await SimulateProgress("Uploading audio file...", 30);
 
@@ -444,6 +487,145 @@
         }
     }
 
+    private async Task StageUpload()
+    {
+        try
+        {
+            await SimulateProgress("Staging audio file...", 40);
+            using var content = new MultipartFormDataContent();
+            var fileContent = new StreamContent(selectedFile!.OpenReadStream(50 * 1024 * 1024));
+            fileContent.Headers.ContentType = new MediaTypeHeaderValue(selectedFile.ContentType);
+            content.Add(fileContent, "file", selectedFile.Name);
+
+            if (!string.IsNullOrEmpty(location))
+                content.Add(new StringContent(location), "location");
+            if (incidentTime.HasValue)
+                content.Add(new StringContent(incidentTime.Value.ToString("o")), "incidentTime");
+            if (!string.IsNullOrEmpty(buildingType))
+                content.Add(new StringContent(buildingType), "buildingType");
+            content.Add(new StringContent(LanguageService.CurrentLanguage), "preferredLanguage");
+
+            var response = await Http.PostAsync("/api/audio/stage", content);
+            await SimulateProgress("Waiting for classification...", 70);
+
+            if (response.IsSuccessStatusCode)
+            {
+                stagedResponse = await response.Content.ReadFromJsonAsync<TempAudioUploadResponse>();
+                if (stagedResponse != null)
+                {
+                    stagedTempId = stagedResponse.TempId;
+                    stagedExpiresAt = stagedResponse.ExpiresAt;
+                    mlResult = stagedResponse.MlResult;
+                    await SimulateProgress("Staged successfully!", 100);
+                }
+            }
+            else
+            {
+                var err = await response.Content.ReadFromJsonAsync<JsonElement>();
+                errorMessage = err.TryGetProperty("message", out var msg) ? msg.GetString() : $"Staging failed: {response.StatusCode}";
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error staging: {ex.Message}");
+            errorMessage = $"Error staging upload: {ex.Message}";
+        }
+        finally
+        {
+            isProcessing = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task CommitStaged()
+    {
+        if (!stagedTempId.HasValue) return;
+        isProcessing = true;
+        progress = 0;
+        progressText = "Committing staged audio...";
+        StateHasChanged();
+        try
+        {
+            await SimulateProgress("Uploading permanent record...", 40);
+            var response = await Http.PostAsync($"/api/audio/{stagedTempId}/commit", new MultipartFormDataContent());
+            await SimulateProgress("Processing with ML & AI...", 75);
+            if (response.IsSuccessStatusCode)
+            {
+                var result = await response.Content.ReadFromJsonAsync<AudioUploadResponse>();
+                if (result != null)
+                {
+                    uploadedAudioFileId = result.AudioFileId;
+                    mlResult = result.MlResult;
+                    aiConversationId = result.AiConversationId;
+                    // Load AI analysis if conversation id present
+                    if (aiConversationId.HasValue && uploadedAudioFileId.HasValue)
+                    {
+                        isLoadingAi = true;
+                        await LoadAiAnalysis(uploadedAudioFileId.Value);
+                        isLoadingAi = false;
+                    }
+                    await LoadUploadLimit(); // rate limit consumed now
+                }
+                stagedTempId = null;
+                stagedExpiresAt = null;
+                stagedResponse = null;
+                await SimulateProgress("Committed!", 100);
+            }
+            else
+            {
+                var err = await response.Content.ReadFromJsonAsync<JsonElement>();
+                errorMessage = err.TryGetProperty("message", out var msg) ? msg.GetString() : $"Commit failed: {response.StatusCode}";
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Error committing staged audio: {ex.Message}";
+        }
+        finally
+        {
+            isProcessing = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task DiscardStaged()
+    {
+        if (!stagedTempId.HasValue) return;
+        try
+        {
+            var response = await Http.DeleteAsync($"/api/audio/{stagedTempId}/discard");
+            if (!response.IsSuccessStatusCode)
+            {
+                var err = await response.Content.ReadFromJsonAsync<JsonElement>();
+                errorMessage = err.TryGetProperty("message", out var msg) ? msg.GetString() : $"Discard failed: {response.StatusCode}";
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Error discarding staged audio: {ex.Message}";
+        }
+        finally
+        {
+            // Clear staged state
+            stagedTempId = null;
+            stagedExpiresAt = null;
+            stagedResponse = null;
+            mlResult = null;
+            aiAnalysis = null;
+            selectedFile = null;
+            StateHasChanged();
+        }
+    }
+
+    private string FormatTimeRemaining(DateTime? expires)
+    {
+        if (!expires.HasValue) return "unknown";
+        var remaining = expires.Value - DateTime.UtcNow;
+        if (remaining.TotalSeconds <= 0) return "expired";
+        if (remaining.TotalHours >= 1) return $"{Math.Floor(remaining.TotalHours)}h {remaining.Minutes}m";
+        return $"{remaining.Minutes}m {remaining.Seconds}s";
+    }
+
     private async Task LoadAiAnalysis(Guid audioFileId)
     {
         try
@@ -480,6 +662,9 @@
         aiAnalysis = null;
         uploadedAudioFileId = null;
         aiConversationId = null;
+        stagedTempId = null;
+        stagedExpiresAt = null;
+        stagedResponse = null;
         location = null;
         incidentTime = null;
         buildingType = null;
@@ -488,21 +673,7 @@
         errorMessage = null;
     }
 
-    private void AskMoreQuestions()
-    {
-        if (aiConversationId.HasValue)
-        {
-            Navigation.NavigateTo($"/ai-chat?conversationId={aiConversationId}");
-        }
-    }
-
-    private void CreateReportFromAnalysis()
-    {
-        if (uploadedAudioFileId.HasValue)
-        {
-            Navigation.NavigateTo($"/create-report?audioFileId={uploadedAudioFileId}");
-        }
-    }
+    // Chat and Report features removed
 
     private async Task DownloadAudio()
     {

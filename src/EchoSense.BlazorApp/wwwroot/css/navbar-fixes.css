@@ -1,0 +1,76 @@
+/* Navbar Overflow Fixes - November 2025 */
+
+/* Prevent navbar container from constraining width */
+.echosense-nav .container {
+    max-width: 100% !important;
+    padding-left: 1rem !important;
+    padding-right: 1rem !important;
+}
+
+/* Ensure navbar collapse doesn't hide overflow */
+.echosense-nav .navbar-collapse {
+    overflow: visible !important;
+}
+
+/* Reduce nav link spacing to fit more items */
+.echosense-nav .nav-link {
+    margin: 0 0.15rem !important;
+    padding: 0.5rem 0.75rem !important;
+    font-size: 0.95rem !important;
+}
+
+/* Allow navigation items to wrap if needed */
+.navbar-nav.me-auto {
+    flex-wrap: wrap !important;
+    gap: 0.25rem !important;
+}
+
+/* Prevent right-side items from wrapping */
+.navbar-nav.ms-auto {
+    flex-wrap: nowrap !important;
+    flex-shrink: 0 !important;
+}
+
+/* Tablet/smaller desktop responsive - prevent overflow at 1200px and below */
+@media (max-width: 1200px) {
+    .echosense-nav .nav-link {
+        padding: 0.5rem 0.6rem !important;
+        font-size: 0.9rem !important;
+        margin: 0 0.1rem !important;
+    }
+
+    .echosense-nav .nav-text {
+        font-size: 0.9rem !important;
+    }
+
+    .echosense-nav .navbar-nav.ms-auto .nav-link {
+        padding: 0.5rem 0.65rem !important;
+    }
+
+    .echosense-nav .navbar-brand {
+        font-size: 1.3rem !important;
+    }
+
+    .echosense-logo {
+        width: 32px !important;
+        height: 32px !important;
+        font-size: 1.1rem !important;
+    }
+}
+
+/* Medium tablet - further reduce spacing */
+@media (max-width: 992px) {
+    .echosense-nav .nav-link {
+        padding: 0.5rem 0.5rem !important;
+        font-size: 0.85rem !important;
+        margin: 0 0.05rem !important;
+    }
+
+    .echosense-nav .nav-text {
+        font-size: 0.85rem !important;
+    }
+
+    .echosense-nav .navbar-brand {
+        font-size: 1.2rem !important;
+    }
+}

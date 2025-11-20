@@ -13,13 +13,16 @@ namespace EchoSense.Api.Controllers;
 public class AudioController : ControllerBase
 {
     private readonly IAudioAnalysisService _audioAnalysisService;
+    private readonly ITempAudioService _tempAudioService;
     private readonly ILogger<AudioController> _logger;
 
     public AudioController(
         IAudioAnalysisService audioAnalysisService,
+        ITempAudioService tempAudioService,
         ILogger<AudioController> logger)
     {
         _audioAnalysisService = audioAnalysisService;
+        _tempAudioService = tempAudioService;
         _logger = logger;
     }
 
@@ -37,7 +40,8 @@ public class AudioController : ControllerBase
         [FromForm] string? location = null,
         [FromForm] DateTime? incidentTime = null,
         [FromForm] string? buildingType = null,
-        [FromForm] string? additionalNotes = null)
+        [FromForm] string? additionalNotes = null,
+        [FromForm] string? preferredLanguage = null)
     {
         var userId = GetUserId();
 
@@ -68,14 +72,15 @@ public class AudioController : ControllerBase
 
             // Build context
             AudioAnalysisContext? context = null;
-            if (!string.IsNullOrEmpty(location) || incidentTime.HasValue || !string.IsNullOrEmpty(buildingType))
+            if (!string.IsNullOrEmpty(location) || incidentTime.HasValue || !string.IsNullOrEmpty(buildingType) || !string.IsNullOrEmpty(preferredLanguage))
             {
                 context = new AudioAnalysisContext
                 {
                     Location = location,
                     IncidentTime = incidentTime,
                     BuildingType = buildingType,
-                    AdditionalNotes = additionalNotes
+                    AdditionalNotes = additionalNotes,
+                    PreferredLanguage = preferredLanguage
                 };
             }
 
@@ -134,6 +139,151 @@ public class AudioController : ControllerBase
                 StatusCode = 500
             });
         }
+    }
+
+    /// <summary>
+    /// Stage (ephemeral) upload without persisting or counting against rate limit.
+    /// </summary>
+    [HttpPost("stage")]
+    [Consumes("multipart/form-data")]
+    [ProducesResponseType(typeof(TempAudioUploadResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(AudioErrorResponse), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> StageAudio(
+        [FromForm] IFormFile file,
+        [FromForm] string? location = null,
+        [FromForm] DateTime? incidentTime = null,
+        [FromForm] string? buildingType = null,
+        [FromForm] string? additionalNotes = null,
+        [FromForm] string? preferredLanguage = null)
+    {
+        var userId = GetUserId();
+        try
+        {
+            if (file == null || file.Length == 0)
+            {
+                return BadRequest(new AudioErrorResponse
+                {
+                    Error = "InvalidFile",
+                    Message = "No file provided or file is empty",
+                    StatusCode = 400
+                });
+            }
+
+            AudioAnalysisContext? context = null;
+            if (!string.IsNullOrEmpty(location) || incidentTime.HasValue || !string.IsNullOrEmpty(buildingType) || !string.IsNullOrEmpty(preferredLanguage))
+            {
+                context = new AudioAnalysisContext
+                {
+                    Location = location,
+                    IncidentTime = incidentTime,
+                    BuildingType = buildingType,
+                    AdditionalNotes = additionalNotes,
+                    PreferredLanguage = preferredLanguage
+                };
+            }
+
+            using var stream = file.OpenReadStream();
+            var staged = await _tempAudioService.StageAsync(userId, stream, file.FileName, file.ContentType, context);
+            _logger.LogInformation("Staged audio file {TempId} for user {UserId}", staged.TempId, userId);
+            return Ok(staged);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new AudioErrorResponse
+            {
+                Error = "ValidationError",
+                Message = ex.Message,
+                StatusCode = 400
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error staging audio for user {UserId}", userId);
+            return StatusCode(StatusCodes.Status500InternalServerError, new AudioErrorResponse
+            {
+                Error = "InternalError",
+                Message = "An error occurred while staging your audio file",
+                Details = ex.Message,
+                StatusCode = 500
+            });
+        }
+    }
+
+    /// <summary>
+    /// Commit a staged upload into permanent storage (runs full analysis & rate limit check).
+    /// </summary>
+    [HttpPost("{tempId:guid}/commit")]
+    [ProducesResponseType(typeof(AudioUploadResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(AudioErrorResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> CommitStaged(Guid tempId)
+    {
+        var userId = GetUserId();
+        try
+        {
+            var (stream, fileName, contentType, context) = await _tempAudioService.PrepareForCommitAsync(userId, tempId);
+            if (stream == null || fileName == null || contentType == null)
+            {
+                return NotFound(new AudioErrorResponse
+                {
+                    Error = "NotFound",
+                    Message = "Staged audio not found or expired",
+                    StatusCode = 404
+                });
+            }
+
+            using (stream)
+            {
+                var result = await _audioAnalysisService.UploadAndAnalyzeAsync(userId, stream, fileName, contentType, context);
+                result.IsEphemeral = false;
+                result.TempId = tempId;
+                result.Message = result.Message?.StartsWith("Duplicate") == true ? result.Message : "Staged audio committed successfully";
+                await _tempAudioService.DiscardAsync(userId, tempId);
+                _logger.LogInformation("Committed staged audio {TempId} -> {AudioFileId} for user {UserId}", tempId, result.AudioFileId, userId);
+                return Ok(result);
+            }
+        }
+        catch (InvalidOperationException ex) when (ex.Message.Contains("limit exceeded"))
+        {
+            return StatusCode(StatusCodes.Status429TooManyRequests, new AudioErrorResponse
+            {
+                Error = "RateLimit",
+                Message = ex.Message,
+                StatusCode = 429
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error committing staged audio {TempId} for user {UserId}", tempId, userId);
+            return StatusCode(StatusCodes.Status500InternalServerError, new AudioErrorResponse
+            {
+                Error = "InternalError",
+                Message = "An error occurred while committing the staged audio",
+                Details = ex.Message,
+                StatusCode = 500
+            });
+        }
+    }
+
+    /// <summary>
+    /// Discard a staged (ephemeral) audio file.
+    /// </summary>
+    [HttpDelete("{tempId:guid}/discard")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DiscardStaged(Guid tempId)
+    {
+        var userId = GetUserId();
+        var ok = await _tempAudioService.DiscardAsync(userId, tempId);
+        if (!ok)
+        {
+            return NotFound(new AudioErrorResponse
+            {
+                Error = "NotFound",
+                Message = "Staged audio not found or already discarded",
+                StatusCode = 404
+            });
+        }
+        return NoContent();
     }
 
     /// <summary>

@@ -113,7 +113,7 @@ async def classify_audio(file: UploadFile = File(...)):
         estimated_db = base_db + random.uniform(-10, 15)
         
         result = AudioAnalysisResult(
-            classification=f"Noise detected: {detected_noise.title()}",
+            classification=detected_noise.title(),
             confidence=round(confidence, 2),
             noise_type=detected_noise,
             decibel_estimate=round(estimated_db, 1),

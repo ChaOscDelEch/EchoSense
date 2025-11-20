@@ -32,6 +32,7 @@ builder.Services.AddScoped<IApiService, ApiService>();
 builder.Services.AddScoped<IMLService, MLService>();
 builder.Services.AddScoped<IFileUploadService, FileUploadService>();
 builder.Services.AddScoped<ILanguageService, LanguageService>();
+builder.Services.AddScoped<IChatWidgetService, ChatWidgetService>();
 
 // Add Blazored LocalStorage
 builder.Services.AddBlazoredLocalStorage();

@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using EchoSense.Shared.Data;
+using EchoSense.Shared.DTOs;
 using EchoSense.Shared.DTOs.Audio;
 using EchoSense.Shared.Models;
 
@@ -165,68 +166,61 @@ public class AudioAnalysisService : IAudioAnalysisService
             ExpiresAt = DateTime.UtcNow.AddDays(FileRetentionDays)
         };
 
-        // Demo mode: Skip database save for demo user
-        bool isDemoUser = userId == Guid.Parse("00000000-0000-0000-0000-000000000001");
-
-        if (!isDemoUser)
-        {
-            _context.AudioFiles.Add(audioFile);
-        }
+        // Always save to database (including demo users)
+        _context.AudioFiles.Add(audioFile);
 
         // 9. Update user rate limit counter
-        await IncrementUploadCountAsync(userId);        // 9. Trigger AI analysis (async, don't wait)
+        await IncrementUploadCountAsync(userId);
+
+        // 10. Trigger AI analysis (async, don't wait)
         Guid? conversationId = null;
         try
         {
             var aiResponse = await _aiService.AnalyzeAudioClassificationAsync(userId, mlResult, context);
 
-            // Skip database save for demo users (no foreign key constraints)
-            if (!isDemoUser)
+            // Create AI conversation record
+            var conversation = new AiConversation
             {
-                // Create AI conversation record
-                var conversation = new AiConversation
-                {
-                    Id = Guid.NewGuid(),
-                    UserId = userId,
-                    AudioFileId = audioFileId,
-                    ConversationType = "AudioAnalysis",
-                    StartedAt = DateTime.UtcNow,
-                    ModelUsed = "gpt-4o-mini",
-                    MlClassificationJson = JsonSerializer.Serialize(mlResult),
-                    AnalysisLocation = context?.Location,
-                    IncidentTime = context?.IncidentTime,
-                    BuildingType = context?.BuildingType,
-                    MessageCount = 2 // System + assistant
-                };
+                Id = Guid.NewGuid(),
+                UserId = userId,
+                AudioFileId = audioFileId,
+                ConversationType = "AudioAnalysis",
+                StartedAt = DateTime.UtcNow,
+                ModelUsed = "gpt-4o-mini",
+                MlClassificationJson = JsonSerializer.Serialize(mlResult),
+                AnalysisLocation = context?.Location,
+                IncidentTime = context?.IncidentTime,
+                BuildingType = context?.BuildingType,
+                MessageCount = 2 // System + assistant
+            };
 
-                // Add system message
-                _context.AiMessages.Add(new AiMessage
-                {
-                    Id = Guid.NewGuid(),
-                    ConversationId = conversation.Id,
-                    Role = "system",
-                    Content = "Audio analysis request",
-                    Timestamp = DateTime.UtcNow,
-                    TokensUsed = 0
-                });
+            // Add system message
+            _context.AiMessages.Add(new AiMessage
+            {
+                Id = Guid.NewGuid(),
+                ConversationId = conversation.Id,
+                Role = "system",
+                Content = "Audio analysis request",
+                Timestamp = DateTime.UtcNow,
+                TokensUsed = 0
+            });
 
-                // Add assistant response
-                _context.AiMessages.Add(new AiMessage
-                {
-                    Id = Guid.NewGuid(),
-                    ConversationId = conversation.Id,
-                    Role = "assistant",
-                    Content = aiResponse,
-                    Timestamp = DateTime.UtcNow,
-                    TokensUsed = 800 // Approximate
-                });
+            // Add assistant response
+            _context.AiMessages.Add(new AiMessage
+            {
+                Id = Guid.NewGuid(),
+                ConversationId = conversation.Id,
+                Role = "assistant",
+                Content = aiResponse,
+                Timestamp = DateTime.UtcNow,
+                TokensUsed = 800 // Approximate
+            });
 
-                _context.AiConversations.Add(conversation);
+            _context.AiConversations.Add(conversation);
 
-                audioFile.AiConversationId = conversation.Id;
-                audioFile.AnalyzedAt = DateTime.UtcNow;
-                conversationId = conversation.Id;
-            }
+            audioFile.AiConversationId = conversation.Id;
+            audioFile.AnalyzedAt = DateTime.UtcNow;
+            conversationId = conversation.Id;
         }
         catch (Exception ex)
         {
@@ -325,18 +319,37 @@ public class AudioAnalysisService : IAudioAnalysisService
         // Call AI service for new analysis
         var aiResponse = await _aiService.AnalyzeAudioClassificationAsync(userId, mlResult!, context);
 
-        // Create new conversation
-        var conversation = new AiConversation
-        {
-            Id = Guid.NewGuid(),
-            UserId = userId,
-            AudioFileId = audioFile.Id,
-            ConversationType = "AudioAnalysis",
-            StartedAt = DateTime.UtcNow,
-            ModelUsed = "gpt-4o-mini",
-            MlClassificationJson = audioFile.MlClassificationJson
-        };
+        // Check if conversation already exists (update) or create new one
+        var existingConversation = await _context.AiConversations
+            .FirstOrDefaultAsync(c => c.AudioFileId == audioFile.Id);
 
+        AiConversation conversation;
+
+        if (existingConversation != null)
+        {
+            // Update existing conversation
+            conversation = existingConversation;
+            conversation.ModelUsed = "gpt-4o-mini";
+            conversation.MlClassificationJson = audioFile.MlClassificationJson;
+        }
+        else
+        {
+            // Create new conversation
+            conversation = new AiConversation
+            {
+                Id = Guid.NewGuid(),
+                UserId = userId,
+                AudioFileId = audioFile.Id,
+                ConversationType = "AudioAnalysis",
+                StartedAt = DateTime.UtcNow,
+                ModelUsed = "gpt-4o-mini",
+                MlClassificationJson = audioFile.MlClassificationJson
+            };
+            _context.AiConversations.Add(conversation);
+            audioFile.AiConversationId = conversation.Id;
+        }
+
+        // Add new AI message to conversation
         _context.AiMessages.Add(new AiMessage
         {
             Id = Guid.NewGuid(),
@@ -347,8 +360,6 @@ public class AudioAnalysisService : IAudioAnalysisService
             TokensUsed = 800
         });
 
-        _context.AiConversations.Add(conversation);
-        audioFile.AiConversationId = conversation.Id;
         audioFile.AnalyzedAt = DateTime.UtcNow;
 
         await _context.SaveChangesAsync();
@@ -359,29 +370,57 @@ public class AudioAnalysisService : IAudioAnalysisService
     public async Task<AudioFileListResponse> GetUserAudioFilesAsync(Guid userId, int page = 1, int pageSize = 20)
     {
         var query = _context.AudioFiles
+            .Include(f => f.AiConversation!)
+                .ThenInclude(c => c.Messages.OrderBy(m => m.Timestamp))
             .Where(f => f.UserId == userId && !f.IsDeleted);
 
         var totalCount = await query.CountAsync();
 
-        var files = await query
+        var audioFiles = await query
             .OrderByDescending(f => f.UploadedAt)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .Select(f => new AudioFileDto
-            {
-                Id = f.Id,
-                FileName = f.FileName,
-                FileType = f.FileType,
-                FileSizeBytes = f.FileSizeBytes,
-                UploadedAt = f.UploadedAt,
-                AnalyzedAt = f.AnalyzedAt,
-                HasMlClassification = !string.IsNullOrEmpty(f.MlClassificationJson),
-                HasAiAnalysis = f.AiConversationId.HasValue,
-                ReportId = f.ReportId,
-                Location = f.UploadLocation,
-                IncidentTime = f.IncidentTime
-            })
             .ToListAsync();
+
+        var files = audioFiles.Select(f => new AudioFileDto
+        {
+            Id = f.Id,
+            FileName = f.FileName,
+            FileType = f.FileType,
+            FileSizeBytes = f.FileSizeBytes,
+            UploadedAt = f.UploadedAt,
+            AnalyzedAt = f.AnalyzedAt,
+            HasMlClassification = !string.IsNullOrEmpty(f.MlClassificationJson),
+            HasAiAnalysis = f.AiConversationId.HasValue,
+            ReportId = f.ReportId,
+            Location = f.UploadLocation,
+            IncidentTime = f.IncidentTime,
+            AiConversationId = f.AiConversationId,
+            MlClassification = !string.IsNullOrEmpty(f.MlClassificationJson)
+                ? JsonSerializer.Deserialize<AudioClassificationResult>(f.MlClassificationJson)
+                : null,
+            AiConversation = f.AiConversation != null ? new AiConversationDto
+            {
+                Id = f.AiConversation.Id,
+                UserId = f.AiConversation.UserId,
+                StartedAt = f.AiConversation.StartedAt,
+                EndedAt = f.AiConversation.EndedAt,
+                ConversationType = f.AiConversation.ConversationType,
+                MessageCount = f.AiConversation.MessageCount,
+                TotalTokensUsed = f.AiConversation.TotalTokensUsed,
+                ModelUsed = f.AiConversation.ModelUsed,
+                WasHelpful = f.AiConversation.WasHelpful,
+                UserRating = f.AiConversation.UserRating,
+                Messages = f.AiConversation.Messages.Select(m => new AiMessageDto
+                {
+                    Id = m.Id,
+                    Role = m.Role,
+                    Content = m.Content,
+                    Timestamp = m.Timestamp,
+                    TokensUsed = m.TokensUsed
+                }).ToList()
+            } : null
+        }).ToList();
 
         var (_, remaining, resetTime) = await CheckUploadLimitAsync(userId);
 

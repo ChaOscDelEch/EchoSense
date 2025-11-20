@@ -116,7 +116,7 @@ EchoSense helps Berlin tenants:
 
 #### **1. Clone Repository**
 ```bash
-git clone https://github.com/yourusername/echosense.git
+git clone https://github.com/ChaOscDelEch/echosense.git
 cd echosense
 ```
 
@@ -341,7 +341,7 @@ pytest tests/
 We welcome contributions from developers, legal experts, translators, and tenant rights advocates!
 
 ### **Ways to Contribute**
-- 🐛 Report bugs or suggest features via [GitHub Issues](https://github.com/yourusername/echosense/issues)
+- 🐛 Report bugs or suggest features via [GitHub Issues](https://github.com/ChaOscDelEch/echosense/issues)
 - 💻 Submit pull requests (see [CONTRIBUTING.md](CONTRIBUTING.md))
 - 📖 Improve documentation
 - 🌍 Add translations (English, Turkish, Arabic for Berlin communities)
@@ -456,9 +456,11 @@ This project is licensed under the GPL v3 to ensure it remains free and open for
 ## 📞 Support & Contact
 
 - **Documentation:** [docs/](docs/) directory
-- **Issues:** [GitHub Issues](https://github.com/yourusername/echosense/issues)
-- **Discussions:** [GitHub Discussions](https://github.com/yourusername/echosense/discussions)
-- **Email:** support@echosense.de *(placeholder)*
+- **Issues:** [GitHub Issues](https://github.com/ChaOscDelEch/echosense/issues)
+- **Discussions:** [GitHub Discussions](https://github.com/ChaOscDelEch/echosense/discussions)
+- **Developer:** [Julien Houssin](https://github.com/ChaOscDelEch)
+- **LinkedIn:** [linkedin.com/in/julien-houssin](https://www.linkedin.com/in/julien-houssin/)
+- **Email:** julienhoussin.81@gmail.com
 
 ---
 

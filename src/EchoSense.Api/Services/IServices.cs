@@ -28,11 +28,12 @@ public interface IFileService
     Task<Stream> DownloadFileAsync(Guid fileId);
     Task<string> GetFileHashAsync(Guid fileId);
     Task<bool> DeleteFileAsync(Guid fileId);
+    Task<Guid> SaveReportDocumentAsync(Guid reportId, byte[] data, string fileName, string mimeType, string fileType = "document");
 }
 
 public interface IAuditService
 {
-    Task LogActionAsync(Guid? userId, Shared.Models.AuditAction action, string? description = null, 
+    Task LogActionAsync(Guid? userId, Shared.Models.AuditAction action, string? description = null,
         Guid? reportId = null, string? ipAddress = null, string? userAgent = null);
 }
 
@@ -54,7 +55,18 @@ public interface IAiService
     Task<bool> RateConversationAsync(Guid conversationId, Guid userId, int rating, string? feedback = null);
     Task<bool> UpdateUserConsentAsync(Guid userId, bool hasConsent);
     Task<bool> HasUserConsentAsync(Guid userId);
-    
+
     // Audio analysis AI methods
     Task<string> AnalyzeAudioClassificationAsync(Guid userId, AudioClassificationResult mlResult, AudioAnalysisContext? context = null);
+}
+
+public interface IPdfReportService
+{
+    Task<byte[]> GenerateAudioAnalysisReportAsync(EchoSense.Shared.Models.AudioFile audioFile, string language = "de");
+    Task<byte[]> GenerateLegalAdviceReportAsync(EchoSense.Shared.DTOs.LegalAdviceReportRequest request, string language = "de");
+}
+
+public interface IEmailService
+{
+    Task SendEmailAsync(string toEmail, string subject, string htmlBody, IEnumerable<string>? attachmentPaths = null);
 }

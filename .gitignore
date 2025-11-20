@@ -295,6 +295,12 @@ yarn-error.log*
 docs/_build/
 site/
 
+# ===== Presentation Files =====
+## Exclude presentation files - not part of source code
+PRESENTATION.md
+PRESENTATION_SLIDES.md
+PRESENTATION_SCRIPT.md
+
 # ===== Keep These =====
 !.gitignore
 !.gitkeep
